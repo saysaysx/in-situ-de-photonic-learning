@@ -49,8 +49,7 @@ de-delta-y/
 │   ├── figures/
 │   └── refs.bib
 └── docs/
-    ├── hybrid_fine_tuning_explained.md
-    ├── publication_and_repo_guide.md
+    └── publication_and_repo_guide.md
     └── artifact_provenance.md # команды запуска, версии JAX/CUDA, время, ссылки на логи
 ```
 

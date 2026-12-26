@@ -17,7 +17,7 @@
 
 This repository was initiated as a **pilot example of an end-to-end scientific study carried out in tandem with an AI assistant**. The aim of the initiative is to test and demonstrate how a complete research workflow — problem formulation, algorithm design, JAX implementation, GPU experiment orchestration, ablation/tuning, statistical aggregation, plotting, manuscript writing, AI-use disclosure, and publication preparation — can be executed in a hybrid human + AI mode, while keeping every numerical claim traceable to reproducible code and CSV artefacts.
 
-The **human author** defined the research question, scientific protocol, validation criteria and final interpretation (see the article's *AI Assistance Disclosure*). The **AI assistant** (OpenCode, DeepSeek V4.1 Flash) contributed code implementation, GPU experiment orchestration, hyperparameter sweeps, aggregation/plotting scripts and manuscript drafts. All numbers in this README and in the article were generated programmatically from full GPU runs; the human author remains responsible for the final content.
+The **human author** defined the research question, scientific protocol, validation criteria and final interpretation (see the article's *AI Assistance Disclosure*). An earlier part of the baseline code (the LM-ΔY pipeline) was written with the **Gemini** language model based on the author's ideas; the subsequent DE-ΔY implementation, GPU experiment orchestration, hyperparameter sweeps, aggregation/plotting scripts and manuscript drafts were produced with **OpenCode (DeepSeek V4.1 Flash)**. All numbers in this README and in the article were generated programmatically from full GPU runs; the human author remains responsible for the final content.
 
 ---
 
@@ -119,7 +119,6 @@ Full tables, learning curves, fine-tuning comparison and residual experiment are
 ├── paper/
 │   ├── manuscript_de_v4.md     # final article (Russian text, English title/captions)
 │   ├── manuscript_de_v4.pdf    # PDF export of the article
-│   ├── hybrid_fine_tuning_explained.md
 │   └── publication_and_repo_guide.md
 └── .gitignore
 ```
@@ -185,12 +184,12 @@ The first run downloads CIFAR-10/MNIST into `.cache/keras` (ignored by git). `ru
 
 ---
 
-## AI Assistance Disclosure (summary of Section 9 of the article)
+## AI Assistance Disclosure (summary of Section 10 of the article)
 
 This work was performed in a hybrid **human + AI** mode:
 
 - **Human author (scientific responsibility):** formulated the research problem and core idea (replacing linear LM-ΔY target propagation with forward-only evolutionary DE-ΔY), specified the strict GPU-only/backprop-free protocol, chose the comparison methods, residual and fine-tuning checks, interpreted the results, and is responsible for the final manuscript.
-- **AI assistant (OpenCode, DeepSeek V4.1 Flash):** implemented the modular JAX code (`src/de_solvers.py`, `src/residual_solvers.py`), tests, benchmark and aggregation/plotting scripts; ran and monitored GPU experiments; performed preliminary hyperparameter sweeps; and drafted/edited the manuscript and supporting documents.
+- **AI assistance:** an earlier part of the baseline LM-ΔY code was written with the **Gemini** language model based on the author's ideas. The modular JAX implementation of DE-ΔY and residual variants (`src/de_solvers.py`, `src/residual_solvers.py`), tests, benchmark and aggregation/plotting scripts, GPU experiment orchestration, preliminary hyperparameter sweeps, and manuscript drafts/edits were produced with **OpenCode (DeepSeek V4.1 Flash)**.
 - **Data integrity:** every number in the tables and text was produced programmatically from CSV files of full GPU runs. The AI did not fabricate or substitute numerical results. The human author verified code, tests, logs and interpretation. Responsibility for the final scientific content rests with the human author.
 
 ---
