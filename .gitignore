@@ -1,0 +1,27 @@
+# secrets / local environment
+.env*
+*token*
+*.key
+*.pem
+
+# caches and virtual environments
+.cache/
+.pydeps/
+.jax_cache/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# logs and temporary files
+*.log
+*.tmp
+*.temp
+*.swp
+*~
+logs/
+tmp/
+
+# archives and raw worker artefacts
+*.zip
+*.tar.gz
