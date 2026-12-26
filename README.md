@@ -2,6 +2,8 @@
 
 **Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates for In-Situ Training of Photonic Neural Networks**
 
+**Author:** Alexander Sukhanov (Independent Researcher)
+
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![JAX 0.6.2+](https://img.shields.io/badge/JAX-0.6.2%2B-orange.svg)](https://jax.readthedocs.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -33,7 +35,7 @@ This repository introduces **In-situ DE-ΔY** (Differential Evolution in Activat
    - **Orthogonal Procrustes / MZI projection** `W_orth = U V^T` from `SVD(X^T Z_target)` (smooth projection onto the semi-orthogonal manifold, compatible with MZI meshes).
 5. Mix updated layer sub-chains stochastically per batch (`top 0.30`, `mid 0.35`, `full 0.35`) to avoid greedy over-training of the top block.
 
-The repository also contains a full comparison of **alternative 3-epoch fine-tuning methods** from the same Off-chip Adam checkpoint, a **residual-shortcut forward-only experiment**, and the complete manuscript ([`paper/manuscript_de_v3.md`](paper/manuscript_de_v3.md), PDF: [`paper/manuscript_de_v3.pdf`](paper/manuscript_de_v3.pdf)).
+The repository also contains a full comparison of **alternative 3-epoch fine-tuning methods** from the same Off-chip Adam checkpoint, a **residual-shortcut forward-only experiment**, and the complete manuscript ([`paper/manuscript_de_v4.md`](paper/manuscript_de_v4.md), PDF: [`paper/manuscript_de_v4.pdf`](paper/manuscript_de_v4.pdf)).
 
 ---
 
@@ -78,7 +80,7 @@ All main experiments were executed on an NVIDIA GeForce RTX 2070 (JAX 0.6.2/CUDA
 >
 > QAT/Noise-aware Adam is not part of the main six-method comparison but is reported in the fine-tuning experiment (see [`results/finetune_benchmark/ft_tables.md`](results/finetune_benchmark/ft_tables.md)): 59.68/52.71% (CIFAR-10 typical/harsh) and 98.29/97.51% (MNIST typical/harsh); it requires backprop/STE.
 
-Full tables, learning curves, fine-tuning comparison and residual experiment are in [`results/de_benchmark/unified_tables.md`](results/de_benchmark/unified_tables.md), [`results/finetune_benchmark/ft_tables.md`](results/finetune_benchmark/ft_tables.md) and [`results/residual_benchmark/residual_tables.md`](results/residual_benchmark/residual_tables.md). The manuscript `paper/manuscript_de_v3.md` contains the full methodology, discussion, limitations, AI disclosure and reproducibility details.
+Full tables, learning curves, fine-tuning comparison and residual experiment are in [`results/de_benchmark/unified_tables.md`](results/de_benchmark/unified_tables.md), [`results/finetune_benchmark/ft_tables.md`](results/finetune_benchmark/ft_tables.md) and [`results/residual_benchmark/residual_tables.md`](results/residual_benchmark/residual_tables.md). The manuscript `paper/manuscript_de_v4.md` contains the full methodology, discussion, limitations, AI disclosure, acknowledgements and data availability statement.
 
 ---
 
@@ -115,8 +117,8 @@ Full tables, learning curves, fine-tuning comparison and residual experiment are
 │   ├── residual_benchmark/     # residual_tables.md, residual_unified_summary.csv
 │   └── figures/                # fig_de1_robustness.png, fig_de2_lm_vs_de.png, fig_de3_cost.png
 ├── paper/
-│   ├── manuscript_de_v3.md     # final article (Russian text, English title/captions)
-│   ├── manuscript_de_v3.pdf    # PDF export of the article
+│   ├── manuscript_de_v4.md     # final article (Russian text, English title/captions)
+│   ├── manuscript_de_v4.pdf    # PDF export of the article
 │   ├── hybrid_fine_tuning_explained.md
 │   └── publication_and_repo_guide.md
 └── .gitignore
@@ -210,7 +212,7 @@ If you use this software, data or results, please cite:
 }
 ```
 
-Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff). The article is available in [`paper/manuscript_de_v3.md`](paper/manuscript_de_v3.md) and [`paper/manuscript_de_v3.pdf`](paper/manuscript_de_v3.pdf).
+Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff). The article is available in [`paper/manuscript_de_v4.md`](paper/manuscript_de_v4.md) and [`paper/manuscript_de_v4.pdf`](paper/manuscript_de_v4.pdf).
 
 ---
 
@@ -227,4 +229,4 @@ Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff). The art
 - The model is a compact 3-layer CNN (~113.7k parameters) evaluated on CIFAR-10 and MNIST with three seeds; statistical power for sub-0.5–1 pp differences is limited.
 - DE-ΔY requires ≈8.3–8.5× more candidate forward passes through upper chip layers than LM-ΔY (though it is faster on GPU per epoch); on real hardware the energy budget of candidate passes is the main open question.
 - QAT/Noise-aware Adam remains more accurate on degraded chips when a digital twin/STE is available; DE-ΔY is a strictly forward-only in-situ alternative.
-- See Section 8.2 of `paper/manuscript_de_v3.md` for the full list of limitations and open questions.
+- See Section 8.2 of `paper/manuscript_de_v4.md` for the full list of limitations and open questions.
