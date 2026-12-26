@@ -17,7 +17,7 @@
 
 This repository was initiated as a **pilot example of an end-to-end scientific study carried out in tandem with an AI assistant**. The aim of the initiative is to test and demonstrate how a complete research workflow — problem formulation, algorithm design, JAX implementation, GPU experiment orchestration, ablation/tuning, statistical aggregation, plotting, manuscript writing, AI-use disclosure, and publication preparation — can be executed in a hybrid human + AI mode, while keeping every numerical claim traceable to reproducible code and CSV artefacts.
 
-The **human author** defined the research question, scientific protocol, validation criteria and final interpretation (see the article's *AI Assistance Disclosure*). An earlier part of the baseline code (the LM-ΔY pipeline) was written with the **Gemini** language model based on the author's ideas; the subsequent DE-ΔY implementation, GPU experiment orchestration, hyperparameter sweeps, aggregation/plotting scripts and manuscript drafts were produced with **OpenCode (DeepSeek V4.1 Flash)**. All numbers in this README and in the article were generated programmatically from full GPU runs; the human author remains responsible for the final content.
+The **human author** defined the research question, scientific protocol, validation criteria and final interpretation (see the article's *AI Assistance Disclosure*), and also proposed the Random Sub-chains idea that improved the earlier LM-ΔY ablation (+2.63 pp and 1.79× faster epochs). An earlier part of the baseline code (the LM-ΔY pipeline) was written with the **Gemini** language model based on the author's ideas; the subsequent DE-ΔY implementation, GPU experiment orchestration, hyperparameter sweeps, aggregation/plotting scripts and manuscript drafts were produced with **OpenCode (DeepSeek V4.1 Flash)**. All numbers in this README and in the article were generated programmatically from full GPU runs; the human author remains responsible for the final content.
 
 ---
 
@@ -52,6 +52,7 @@ All main experiments were executed on an NVIDIA GeForce RTX 2070 (JAX 0.6.2/CUDA
 - **Hybrid fine-tuning (3 epochs DE-ΔY from Off-chip Adam)** recovers most of the Sim-to-Real gap: CIFAR-10 `typical` 43.40% → **57.39 ± 0.53%**, `harsh` 28.78% → **52.06 ± 1.43%**; MNIST `typical` 94.63% → **96.96 ± 0.22%**, `harsh` 66.62% → **95.31 ± 0.16%**.
 - **DE-ΔY is faster per epoch than LM-ΔY on GPU** (3.69–3.71 s vs 4.41 s on CIFAR-10 `typical`; 4.16–4.19 s vs 4.92 s on MNIST) despite performing ≈8.3–8.5× more candidate forward passes through the upper layers (12 069 vs 1455 base passes on CIFAR-10; 14 867 vs 1755 on MNIST), because the population is vectorised with `jax.vmap` and no host CG solver is needed.
 - **Alternative fine-tuning methods from the same Off-chip Adam checkpoint (3 epochs):** QAT/Noise-aware Adam is the most accurate (CIFAR-10 `typical`/`harsh` 59.68/52.71%; MNIST 98.29/97.51%) but uses backprop/STE; Hybrid DE-ΔY (Pseudoinverse) and LM-ΔY are statistically tied (CIFAR-10 57.39/52.06% vs 57.46/51.94%; MNIST 96.96/95.31% vs 97.04/95.53%), with DE-ΔY being strictly forward-only and faster per epoch. DE-ΔY Orthogonal/MZI, DFA and Sliding Window are worse for short fine-tuning (Orthogonal helps when training from scratch on hard chips, not when re-projecting pretrained weights for 3 epochs).
+- **Forward-Forward (Hinton) baseline** is reported for completeness: 33.82 ± 1.58% (`ideal`) / 30.18 ± 2.54% (`typical`) on CIFAR-10 and 81.34 ± 2.44% / 79.31 ± 1.08% on MNIST, with 0 chip passes and 8.52–9.88 s/epoch. It is trained offline with local goodness and spatial label modulation; this local objective does not optimise classification and transfers poorly to the compact 3-layer CNN and noisy chip (see Section 5.9 of the manuscript).
 - **Residual shortcuts are not a universal win in forward-only learning.** Residual + Pseudoinverse improves CIFAR-10 `ideal`/`light` (+1.25/+1.03 pp) and stabilises MNIST `harsh` (+12.23 pp, std 21.20 → 0.87 pp); Residual + Orthogonal improves `light`/`typical` but degrades `harsh` (−6.98 pp CIFAR-10, −3.19 pp MNIST); residual + LM-ΔY (CG) was unstable in the 3-epoch pilot.
 
 ### Table 1. CIFAR-10: test accuracy on chip (%), 15 epochs, seeds 42/123/777 (`mean ± std`)
@@ -60,6 +61,7 @@ All main experiments were executed on an NVIDIA GeForce RTX 2070 (JAX 0.6.2/CUDA
 |---|---:|---:|---:|---:|---:|
 | Off-chip Adam | 62.35 ± 0.36 | 59.93 ± 0.57 | 43.40 ± 2.70 | 28.78 ± 0.30 | −33.57 |
 | In-situ Photonic DFA | 45.83 ± 0.66 | 44.59 ± 1.25 | 42.04 ± 0.41 | 42.62 ± 1.37 | −3.20 |
+| Forward-Forward (Hinton, Spatial + Readout) | 33.82 ± 1.58 | 33.85 ± 1.98 | 30.18 ± 2.54 | 30.98 ± 3.25 | −2.84 |
 | In-situ Linear LM-ΔY | 52.24 ± 0.39 | 48.70 ± 0.89 | 46.33 ± 0.51 | 42.49 ± 1.62 | −9.75 |
 | In-situ DE-ΔY (Pseudoinverse) | 51.47 ± 0.42 | 48.73 ± 1.32 | 46.36 ± 0.97 | 45.01 ± 0.20 | −6.46 |
 | **In-situ DE-ΔY (Orthogonal / MZI)** | 51.39 ± 0.18 | **49.43 ± 0.27** | **47.06 ± 0.50** | **46.69 ± 0.52** | **−4.71** |
@@ -71,6 +73,7 @@ All main experiments were executed on an NVIDIA GeForce RTX 2070 (JAX 0.6.2/CUDA
 |---|---:|---:|---:|---:|---:|
 | Off-chip Adam | 98.50 ± 0.03 | 98.40 ± 0.10 | 94.63 ± 1.38 | 66.62 ± 11.79 | −31.88 |
 | In-situ Photonic DFA | 94.34 ± 0.24 | 91.91 ± 0.76 | 90.79 ± 1.17 | 76.36 ± 15.55 | −17.98 |
+| Forward-Forward (Hinton, Spatial + Readout) | 81.34 ± 2.44 | 81.05 ± 2.63 | 79.31 ± 1.08 | 78.06 ± 2.68 | −3.28 |
 | In-situ Linear LM-ΔY | 95.86 ± 0.24 | 93.85 ± 0.07 | 91.87 ± 0.50 | 79.56 ± 7.50 | −16.30 |
 | In-situ DE-ΔY (Pseudoinverse) | **95.89 ± 0.11** | **94.44 ± 0.18** | 92.03 ± 0.41 | 78.59 ± 21.20 | −17.30 |
 | **In-situ DE-ΔY (Orthogonal / MZI)** | 95.50 ± 0.03 | 93.94 ± 0.18 | **92.20 ± 0.48** | **90.10 ± 3.43** | **−5.40** |
@@ -118,12 +121,13 @@ Full tables, learning curves, fine-tuning comparison and residual experiment are
 │   └── figures/                # fig_de1_robustness.png, fig_de2_lm_vs_de.png, fig_de3_cost.png
 ├── paper/
 │   ├── manuscript_de_v4.md     # final article (Russian text, English title/captions)
-│   ├── manuscript_de_v4.pdf    # PDF export of the article
+│   ├── manuscript_de_v4.pdf    # PDF export of the article (Obsidian/MathJax export)
+│   ├── archive/                # earlier manuscripts: LM-ΔY (CIFAR-10/MNIST), lookahead, v1–v3
 │   └── publication_and_repo_guide.md
 └── .gitignore
 ```
 
-Raw worker logs and heavy tune directories are intentionally not committed; they are archived separately. The article's references to `results/de_final_*`, `results/ft_final_*` and `results/residual_final_*` point to those raw archives; the aggregated CSVs/tables needed to reproduce all numbers are included here.
+Earlier research versions are preserved in `paper/archive/`: `manuscript.md` (LM-ΔY on CIFAR-10 with Forward-Forward baseline), `manuscript_mnist.md`, `manuscript_combined.md`, `manuscript_lookahead.md` (exp_001/exp_002), and `manuscript_de.md`, `manuscript_de_v2.md`, `manuscript_de_v3.md` (earlier DE-ΔY versions). Raw worker logs and heavy tune directories are intentionally not committed; they are archived separately. The article's references to `results/de_final_*`, `results/ft_final_*` and `results/residual_final_*` point to those raw archives; the aggregated CSVs/tables needed to reproduce all numbers are included here.
 
 ---
 
