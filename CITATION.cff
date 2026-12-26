@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+type: software
+title: "Breaking the Linearisation Barrier in In-Situ Photonic Learning: Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates"
+authors:
+  - family-names: "Sukhanov"
+    given-names: "Alexander"
+    affiliation: "Independent Researcher"
+version: "1.0.0"
+date-released: "2026-12-26"
+license: MIT
+repository-code: "https://github.com/saysaysx/in-situ-de-photonic-learning"
+url: "https://github.com/saysaysx/in-situ-de-photonic-learning"
+keywords:
+  - photonic neural networks
+  - in-situ learning
+  - forward-only learning
+  - differential evolution
+  - activation-space target search
+  - orthogonal MZI weight updates
+  - CIFAR-10
+  - MNIST
