@@ -9,13 +9,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
 
-> **Zenodo DOI:** the badge above is a placeholder; replace `10.5281/zenodo.XXXXXXX` with the DOI minted for release `v1.0.0` after connecting this repository to Zenodo.
-
 ---
 
 ## Research initiative and scope
 
-This repository was initiated as a **pilot example of an end-to-end scientific study carried out in tandem with an AI assistant**. The aim of the initiative is to test and demonstrate how a complete research workflow — problem formulation, algorithm design, JAX implementation, GPU experiment orchestration, ablation/tuning, statistical aggregation, plotting, manuscript writing, AI-use disclosure, and publication preparation — can be executed in a hybrid human + AI mode, while keeping every numerical claim traceable to reproducible code and CSV artefacts.
+This repository was initiated as a **pilot example of an end-to-end scientific study carried out in tandem with an AI assistant**. The aim of the initiative is to test and demonstrate how a complete research workflow — problem formulation, algorithm design, JAX implementation, GPU experiment orchestration, ablation/tuning, statistical aggregation, plotting, manuscript writing, and AI-use disclosure — can be executed in a hybrid human + AI mode, while keeping every numerical claim traceable to reproducible code and CSV artefacts.
 
 The **human author** defined the research question, scientific protocol, validation criteria and final interpretation (see the article's *AI Assistance Disclosure*), and also proposed the Random Sub-chains idea that improved the earlier LM-ΔY ablation (+2.63 pp and 1.79× faster epochs). An earlier part of the baseline code (the LM-ΔY pipeline) was written with the **Gemini** language model based on the author's ideas; the subsequent DE-ΔY implementation, GPU experiment orchestration, hyperparameter sweeps, aggregation/plotting scripts and manuscript drafts were produced with **OpenCode (DeepSeek V4.1 Flash)**. All numbers in this README and in the article were generated programmatically from full GPU runs; the human author remains responsible for the final content.
 
@@ -122,8 +120,7 @@ Full tables, learning curves, fine-tuning comparison and residual experiment are
 ├── paper/
 │   ├── manuscript_de_v4.md     # final article (Russian text, English title/captions)
 │   ├── manuscript_de_v4.pdf    # PDF export of the article (Obsidian/MathJax export)
-│   ├── archive/                # earlier manuscripts: LM-ΔY (CIFAR-10/MNIST), lookahead, v1–v3
-│   └── publication_and_repo_guide.md
+│   └── archive/                # earlier manuscripts: LM-ΔY (CIFAR-10/MNIST), lookahead, v1–v3
 └── .gitignore
 ```
 
@@ -184,7 +181,7 @@ PYTHONPATH=. python3 run_de_benchmark.py \
   --output-dir results/residual_local
 ```
 
-The first run downloads CIFAR-10/MNIST into `.cache/keras` (ignored by git). `run_de_benchmark.py` writes `de_benchmark_summary.csv`, `de_learning_curves.csv` and `de_benchmark_raw.csv` in `--output-dir`; aggregation scripts (`scripts/build_de_tables.py`, etc.) and `plot_de_figures.py` rebuild the Markdown tables and figures from the included `results/` CSVs. See `paper/publication_and_repo_guide.md` for a detailed reproduction and release checklist.
+The first run downloads CIFAR-10/MNIST into `.cache/keras` (ignored by git). `run_de_benchmark.py` writes `de_benchmark_summary.csv`, `de_learning_curves.csv` and `de_benchmark_raw.csv` in `--output-dir`; aggregation scripts (`scripts/build_de_tables.py`, etc.) and `plot_de_figures.py` rebuild the Markdown tables and figures from the included `results/` CSVs.
 
 ---
 
@@ -211,7 +208,7 @@ If you use this software, data or results, please cite:
   version      = {1.0.0},
   publisher    = {GitHub},
   howpublished = {\url{https://github.com/saysaysx/in-situ-de-photonic-learning}},
-  note         = {Software repository; DOI: 10.5281/zenodo.XXXXXXX (placeholder, to be updated after Zenodo release)}
+  note         = {Software repository; DOI: 10.5281/zenodo.XXXXXXX (placeholder)}
 }
 ```
 
