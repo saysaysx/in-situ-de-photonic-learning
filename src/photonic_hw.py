@@ -29,6 +29,46 @@ def quantize_weights(w, bits: int = 6, max_val: float = 3.0):
 
 
 # ----------------------------------------------------------------------------
+# Realistic photodetector noise: thermal (Johnson-Nyquist / TIA) + shot noise
+# ----------------------------------------------------------------------------
+# ``noise_cfg`` is a hashable tuple used inside jitted closures:
+#   (thermal_std, shot_coeff, ref_power, p_scale, exact_poisson)
+# Thermal noise is signal-independent Gaussian noise with std ``thermal_std``.
+# Shot noise variance is proportional to the detected optical power:
+#   Var_shot(z) = shot_coeff**2 * (ref_power + p_scale * |z|)
+# where ``ref_power`` is the local-oscillator / dark reference power (so even
+# at z=0 the balanced receiver has LO shot noise) and ``p_scale`` converts the
+# dimensionless pre-activation amplitude into optical power units.  The sum of
+# independent thermal and shot Gaussian contributions is applied before the
+# activation.  When ``exact_poisson`` is true, the shot term is sampled from
+# the difference of two Poisson branches instead of the Gaussian approximation.
+def detector_noise(key, z, noise_cfg=None):
+    """Sample thermal + shot photodetector noise for a pre-activation tensor."""
+    if noise_cfg is None:
+        return 0.0
+    thermal_std, shot_coeff, ref_power, p_scale, exact_poisson = noise_cfg
+    if thermal_std == 0.0 and shot_coeff == 0.0:
+        return jnp.zeros_like(z)
+    k_th, k_sh = jax.random.split(key, 2)
+    noise = 0.0
+    if thermal_std > 0.0:
+        noise = noise + jax.random.normal(k_th, z.shape, dtype=z.dtype) * thermal_std
+    if shot_coeff > 0.0:
+        if exact_poisson:
+            # Difference of two Poisson arms with equal background power
+            # ``ref_power``; signal photons carry signed amplitude.
+            lam_bg = 0.5 * float(shot_coeff) ** 2 * float(ref_power)
+            s = float(shot_coeff) * z
+            n_plus = jax.random.poisson(k_sh, jnp.maximum(lam_bg + jnp.maximum(s, 0.0), 0.0))
+            n_minus = jax.random.poisson(k_sh, jnp.maximum(lam_bg + jnp.maximum(-s, 0.0), 0.0))
+            noise = noise + (n_plus - n_minus).astype(z.dtype) * float(p_scale)
+        else:
+            var_shot = (float(shot_coeff) ** 2) * (float(ref_power) + float(p_scale) * jnp.abs(z))
+            noise = noise + jax.random.normal(k_sh, z.shape, dtype=z.dtype) * jnp.sqrt(var_shot)
+    return noise
+
+
+# ----------------------------------------------------------------------------
 # Photonic forward passes
 # ----------------------------------------------------------------------------
 def forward_conv_photonic(x_in, w, out_shape, static_drift, noise_key, bits: int = 6,
@@ -45,26 +85,38 @@ def forward_conv_photonic(x_in, w, out_shape, static_drift, noise_key, bits: int
 
 
 def forward_photonic_custom(x_in, w, out_shape, drift, key, bits: int = 6,
-                            det_noise: float = 0.10, slope: float = DEFAULT_SLOPE):
-    """Benchmark simulator with an ideal bypass for (bits>=32, noise==0)."""
-    if bits >= 32 and det_noise == 0.0:
+                            det_noise: float = 0.10, slope: float = DEFAULT_SLOPE,
+                            noise_cfg=None):
+    """Benchmark simulator with an ideal bypass for (bits>=32, noise==0).
+
+    If ``noise_cfg`` is given, the heteroscedastic thermal+shot detector model
+    is used instead of the legacy homoscedastic Gaussian ``det_noise``.
+    """
+    if bits >= 32 and det_noise == 0.0 and noise_cfg is None:
         return forward_conv(x_in, w * drift, out_shape, slope)
     w_hw = quantize_weights(w, bits=bits, max_val=3.0) * drift
     X_col = im2col(x_in)
     Z = X_col @ w_hw
-    noise = jax.random.normal(key, Z.shape) * det_noise if det_noise > 0.0 else 0.0
+    if noise_cfg is not None:
+        noise = detector_noise(key, Z, noise_cfg)
+    else:
+        noise = jax.random.normal(key, Z.shape) * det_noise if det_noise > 0.0 else 0.0
     return leaky_relu(Z + noise, slope).reshape(out_shape)
 
 
 def forward_conv_photonic_ste(x_in, w, out_shape, drift, noise_key, bits: int = 6,
-                              det_noise: float = 0.10, slope: float = DEFAULT_SLOPE):
+                              det_noise: float = 0.10, slope: float = DEFAULT_SLOPE,
+                              noise_cfg=None):
     """QAT-style forward: straight-through gradient through weight quantization."""
     w_q = quantize_weights(w, bits=bits)
     w_ste = w + lax.stop_gradient(w_q - w)
     w_hw = w_ste * drift
     X_col = im2col(x_in)
     Z = X_col @ w_hw
-    noise = jax.random.normal(noise_key, Z.shape) * det_noise
+    if noise_cfg is not None:
+        noise = lax.stop_gradient(detector_noise(noise_key, Z, noise_cfg))
+    else:
+        noise = jax.random.normal(noise_key, Z.shape) * det_noise
     return leaky_relu(Z + noise, slope).reshape(out_shape)
 
 
@@ -88,6 +140,27 @@ def photonic_forward_net(x_batch, weights, drifts, key, bits: int = 6,
 def predict_photonic(x_batch, weights, drifts, key, bits: int = 6,
                      det_noise: float = 0.10, slope: float = DEFAULT_SLOPE):
     return jnp.argmax(photonic_forward_net(x_batch, weights, drifts, key, bits, det_noise, slope), axis=-1)
+
+
+def photonic_forward_net_realistic(x_batch, weights, drifts, key, bits: int = 6,
+                                   noise_cfg=None, slope: float = DEFAULT_SLOPE):
+    """Full-network forward with thermal+shot detector noise."""
+    w1, w2, w3, w_out = weights
+    d1, d2, d3 = drifts
+    k1, k2, k3 = jax.random.split(key, 3)
+    B = x_batch.shape[0]
+    y1 = forward_photonic_custom(x_batch, w1, (B, 16, 16, 32), d1, k1, bits, 0.0, slope, noise_cfg)
+    y2 = forward_photonic_custom(y1, w2, (B, 8, 8, 64), d2, k2, bits, 0.0, slope, noise_cfg)
+    y3 = forward_photonic_custom(y2, w3, (B, 4, 4, 128), d3, k3, bits, 0.0, slope, noise_cfg)
+    y3_bias = jnp.concatenate([y3.reshape(B, -1), jnp.ones((B, 1), dtype=jnp.float32)], axis=1)
+    return y3_bias @ w_out
+
+
+@jax.jit(static_argnames=("bits", "noise_cfg", "slope"))
+def predict_photonic_realistic(x_batch, weights, drifts, key, bits: int = 6,
+                               noise_cfg=None, slope: float = DEFAULT_SLOPE):
+    return jnp.argmax(photonic_forward_net_realistic(
+        x_batch, weights, drifts, key, bits, noise_cfg, slope), axis=-1)
 
 
 # ----------------------------------------------------------------------------
@@ -138,4 +211,15 @@ def evaluate_photonic(x_test, y_test_lbl, weights, drifts, key, bits: int = 6,
     for idx, xb in enumerate(np.array_split(x_test, n_chunks)):
         chunk_key = jax.random.fold_in(key, idx)
         preds.append(np.array(predict_photonic(jnp.array(xb), weights, drifts, chunk_key, bits, det_noise, slope)))
+    return float(np.mean(np.concatenate(preds) == y_test_lbl) * 100.0)
+
+
+def evaluate_photonic_realistic(x_test, y_test_lbl, weights, drifts, key, bits: int = 6,
+                                noise_cfg=None, slope: float = DEFAULT_SLOPE,
+                                n_chunks: int = 20):
+    preds = []
+    for idx, xb in enumerate(np.array_split(x_test, n_chunks)):
+        chunk_key = jax.random.fold_in(key, idx)
+        preds.append(np.array(predict_photonic_realistic(
+            jnp.array(xb), weights, drifts, chunk_key, bits, noise_cfg, slope)))
     return float(np.mean(np.concatenate(preds) == y_test_lbl) * 100.0)

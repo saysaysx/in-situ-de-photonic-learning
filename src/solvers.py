@@ -68,7 +68,8 @@ def solve_min_delta_y_conv(y_prev, y_curr_opt, w_conv, mu: float = 1.0,
 # ----------------------------------------------------------------------------
 def make_lm_insitu_step(bits: int, det_noise: float, lam_scale: float,
                         slope: float = DEFAULT_SLOPE, cg_maxiter: int = 4,
-                        base_lams=(10.0, 5.0, 2.0, 1.0), clip: float = DEFAULT_CLIP):
+                        base_lams=(10.0, 5.0, 2.0, 1.0), clip: float = DEFAULT_CLIP,
+                        noise_cfg=None):
     """Build jitted step for the In-situ LM-deltaY + Random Sub-chains method.
 
     ``base_lams`` are (w_out, w3, w2, w1) and are multiplied by ``lam_scale``.
@@ -85,9 +86,9 @@ def make_lm_insitu_step(bits: int, det_noise: float, lam_scale: float,
         B = x_batch.shape[0]
         z_target = z_target_from_onehot(y_onehot)
 
-        y1 = forward_photonic_custom(x_batch, w1, (B, 16, 16, 32), d1, k1, bits, det_noise, slope)
-        y2 = forward_photonic_custom(y1, w2, (B, 8, 8, 64), d2, k2, bits, det_noise, slope)
-        y3 = forward_photonic_custom(y2, w3, (B, 4, 4, 128), d3, k3, bits, det_noise, slope)
+        y1 = forward_photonic_custom(x_batch, w1, (B, 16, 16, 32), d1, k1, bits, det_noise, slope, noise_cfg)
+        y2 = forward_photonic_custom(y1, w2, (B, 8, 8, 64), d2, k2, bits, det_noise, slope, noise_cfg)
+        y3 = forward_photonic_custom(y2, w3, (B, 4, 4, 128), d3, k3, bits, det_noise, slope, noise_cfg)
 
         y3_bias = jnp.concatenate([y3.reshape(B, -1), jnp.ones((B, 1), dtype=jnp.float32)], axis=1)
         loss = jnp.mean(((y3_bias @ w_out) - z_target) ** 2)

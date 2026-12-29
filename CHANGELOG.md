@@ -1,0 +1,46 @@
+# Changelog
+
+## v1.1.0 — 2026-12-30
+
+### Added
+- **Realistic photodetector noise model** (`src/photonic_noise.py`,
+  `detector_noise` / `forward_photonic_custom(..., noise_cfg=...)`):
+  thermal (Johnson–Nyquist / TIA) noise floor plus signal-dependent shot noise
+  with variance `σ²(z) = σ_th² + σ_shot² (P_ref + p_scale |z|)`, calibrated
+  realistic regimes (`ideal`, `light`, `typical`, `harsh`), an optional exact
+  Poisson branch sampler, realistic prediction/evaluation helpers, and
+  backward-compatible integration with DE-ΔY, LM-ΔY, QAT, DFA, Sliding Window.
+- **Direct MZI phase-angle parameterisation** (`src/mzi.py`): Reck/Givens
+  mesh `θ -> U(θ)`, exact `SO(n)` decomposition, SVD factorisation
+  `W = U(θ_U)[:, :C] diag(σ) V(θ_V)^T`, phase-DAC quantisation with STE,
+  static thermal phase offsets/jitter, and phase-error diagnostics.
+- **Pilot experiments** (`run_noise_mzi_pilot.py`, `run_realistic_cnn_pilot.py`)
+  and results in `results/noise_mzi_benchmark/`:
+  - CNN 3-epoch fine-tuning pilot comparing legacy Gaussian noise vs
+    thermal+shot noise with cross-noise evaluation;
+  - 8×8 MNIST MZI MLP pilot comparing dense ideal/QAT, post-hoc SVD MZI
+    mapping and direct Phase-QAT;
+  - phase-bit / thermal-phase-noise sensitivity sweep and Reck mesh
+    diagnostics.
+- **New article** `paper/manuscript_de_v6.md` (Russian, English title/abstract)
+  extending `paper/manuscript_de_v5.md`; new figures `fig_noise1_model.png`,
+  `fig_noise2_cnn_pilot.png`, `fig_mzi1_pilot.png`,
+  `fig_mzi2_sensitivity.png`, `fig_mzi3_mesh_error.png`.
+- **Tests** `tests/test_noise_mzi.py` (noise variance/heteroscedasticity,
+  legacy compatibility, Reck round-trip, SVD factorisation, phase STE and
+  unitarity preservation).
+- **Tooling**: `scripts/build_noise_mzi_tables.py`,
+  `plot_noise_mzi_figures.py`.
+
+### Changed
+- `src/photonic_hw.py`: optional realistic noise path; legacy path unchanged.
+- `src/solvers.py`, `src/de_solvers.py`, `src/baselines.py`: optional
+  `noise_cfg` argument threaded through step factories.
+- `run_de_benchmark.py`: optional per-regime `noise_cfg` support in training
+  and evaluation (legacy regimes behave exactly as before).
+- `README.md`, `CITATION.cff`: updated for v1.1.0.
+
+### Unchanged
+- All v5 full GPU benchmark results in `results/de_benchmark/`,
+  `results/finetune_benchmark/`, `results/residual_benchmark/`,
+  `results/ema_benchmark/`, `results/mlp_benchmark/`, and the v5 manuscript.

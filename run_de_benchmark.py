@@ -71,7 +71,7 @@ import jax.numpy as jnp
 from src.data import load_dataset
 from src.logging_utils import ProgressLogger, ProgressTracker
 from src.model import DEFAULT_SLOPE, init_opt_state, init_weights, predict_ideal
-from src.photonic_hw import make_drifts, predict_photonic, thermal_drift_step
+from src.photonic_hw import make_drifts, predict_photonic, predict_photonic_realistic, thermal_drift_step
 from src.solvers import make_lm_insitu_step, random_subchain_choice
 from src.de_solvers import make_de_insitu_step, sample_subchain_choice
 from src.baselines import (
@@ -254,7 +254,7 @@ def train_insitu_dfa(x_train, y_train_oh, regime, drifts, epochs, batch_size, se
     if init_state is not None:
         weights = init_state
     step_fn = make_dfa_insitu_step(regime["bits"], regime["det_noise"], regime["lam_scale"],
-                                   slope=DEFAULT_SLOPE)
+                                   slope=DEFAULT_SLOPE, noise_cfg=regime.get("noise_cfg"))
     nb = _num_batches(len(x_train), batch_size, max_batches)
     cum_passes = 0
     records = []
@@ -292,7 +292,7 @@ def train_insitu_lm(x_train, y_train_oh, regime, drifts, epochs, batch_size, see
     rng = np.random.default_rng(seed)
     weights = init_state if init_state is not None else init_weights(jax.random.PRNGKey(seed))
     step_fn = make_lm_insitu_step(regime["bits"], regime["det_noise"], regime["lam_scale"],
-                                  slope=DEFAULT_SLOPE, cg_maxiter=4)
+                                  slope=DEFAULT_SLOPE, cg_maxiter=4, noise_cfg=regime.get("noise_cfg"))
     nb = _num_batches(len(x_train), batch_size, max_batches)
     cum_passes = 0
     records = []
@@ -347,7 +347,7 @@ def train_insitu_de(x_train, y_train_oh, regime, drifts, epochs, batch_size, see
         pop_mode=str(cfg["pop_mode"]), use_de_tail=bool(cfg["use_de_tail"]),
         F=float(cfg["F"]), weight_update=weight_update,
         orth_scale=str(cfg["orth_scale"]), orth_top=bool(cfg["orth_top"]),
-        slope=DEFAULT_SLOPE,
+        slope=DEFAULT_SLOPE, noise_cfg=regime.get("noise_cfg"),
     )
     K = int(cfg["K"])
     p_top, p_mid, p_full = float(cfg["p_top"]), float(cfg["p_mid"]), float(cfg["p_full"])
@@ -453,7 +453,7 @@ def train_ft_qat(x_train, y_train_oh, regime, drifts, init_state, batch_size, se
     weights = init_state
     opt_state = init_opt_state(weights)
     step_fn = make_qat_adam_step(bits=regime["bits"], det_noise=regime["det_noise"],
-                                 slope=DEFAULT_SLOPE, lr=lr)
+                                 slope=DEFAULT_SLOPE, lr=lr, noise_cfg=regime.get("noise_cfg"))
     nb = _num_batches(len(x_train), batch_size, max_batches)
     cum_passes = 0
     records = []
@@ -493,7 +493,8 @@ def train_ft_sliding(x_train, y_train_oh, regime, drifts, init_state, batch_size
     rng = np.random.default_rng(seed)
     weights = init_state
     step_fn = make_sliding_insitu_steps(regime["bits"], regime["det_noise"], regime["lam_scale"],
-                                        forward_slope=DEFAULT_SLOPE, state_slope=DEFAULT_SLOPE)
+                                        forward_slope=DEFAULT_SLOPE, state_slope=DEFAULT_SLOPE,
+                                        noise_cfg=regime.get("noise_cfg"))
     nb = _num_batches(len(x_train), batch_size, max_batches)
     cum_passes = 0
     records = []
@@ -613,8 +614,13 @@ def evaluate_state(method, state, x_test, y_test_lbl, drifts, regime,
             if include_ideal:
                 id_preds.append(np.array(predict_ideal_residual(xb_j, state, DEFAULT_SLOPE)))
         else:
-            ph_preds.append(np.array(predict_photonic(
-                xb_j, state, drifts, chunk_key, bits, det_noise, DEFAULT_SLOPE)))
+            noise_cfg = regime.get("noise_cfg")
+            if noise_cfg is not None:
+                ph_preds.append(np.array(predict_photonic_realistic(
+                    xb_j, state, drifts, chunk_key, bits, tuple(noise_cfg), DEFAULT_SLOPE)))
+            else:
+                ph_preds.append(np.array(predict_photonic(
+                    xb_j, state, drifts, chunk_key, bits, det_noise, DEFAULT_SLOPE)))
             if include_ideal:
                 id_preds.append(np.array(predict_ideal(xb_j, state, DEFAULT_SLOPE)))
     acc_ph = float(np.mean(np.concatenate(ph_preds) == y_test_lbl) * 100.0)

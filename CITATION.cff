@@ -6,8 +6,8 @@ authors:
   - family-names: "Sukhanov"
     given-names: "Alexander"
     affiliation: "Independent Researcher"
-version: "1.0.0"
-date-released: "2026-12-26"
+version: "1.1.0"
+date-released: "2026-12-30"
 license: MIT
 doi: "10.5281/zenodo.25661276"
 repository-code: "https://github.com/saysaysx/in-situ-de-photonic-learning"
@@ -19,5 +19,8 @@ keywords:
   - differential evolution
   - activation-space target search
   - orthogonal MZI weight updates
+  - thermal and shot detector noise
+  - MZI phase-angle training
+  - Reck mesh
   - CIFAR-10
   - MNIST

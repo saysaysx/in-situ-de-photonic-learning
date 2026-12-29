@@ -191,7 +191,8 @@ def make_de_insitu_step(bits: int, det_noise: float, lam_scale: float,
                         pop_mode: str = "channel", use_de_tail: bool = False, F: float = 0.5,
                         weight_update: str = "pseudoinverse", orth_scale: str = "mean_norm",
                         orth_top: bool = False, slope: float = DEFAULT_SLOPE,
-                        base_lams=(10.0, 5.0, 2.0, 1.0), clip: float = DEFAULT_CLIP):
+                        base_lams=(10.0, 5.0, 2.0, 1.0), clip: float = DEFAULT_CLIP,
+                        noise_cfg=None):
     """Build a jitted in-situ step for DE-DeltaY.
 
     ``choice`` encodes the random sub-chain (stochastic mixing of updated
@@ -227,9 +228,9 @@ def make_de_insitu_step(bits: int, det_noise: float, lam_scale: float,
         z_target = z_target_from_onehot(y_onehot)
 
         # ---- single base forward pass through the real noisy chip ----------
-        y1 = forward_photonic_custom(x_batch, w1, (B, 16, 16, 32), d1, k1, bits, det_noise, slope)
-        y2 = forward_photonic_custom(y1, w2, (B, 8, 8, 64), d2, k2, bits, det_noise, slope)
-        y3 = forward_photonic_custom(y2, w3, (B, 4, 4, 128), d3, k3, bits, det_noise, slope)
+        y1 = forward_photonic_custom(x_batch, w1, (B, 16, 16, 32), d1, k1, bits, det_noise, slope, noise_cfg)
+        y2 = forward_photonic_custom(y1, w2, (B, 8, 8, 64), d2, k2, bits, det_noise, slope, noise_cfg)
+        y3 = forward_photonic_custom(y2, w3, (B, 4, 4, 128), d3, k3, bits, det_noise, slope, noise_cfg)
 
         ones = jnp.ones((B, 1), dtype=jnp.float32)
 
@@ -258,7 +259,7 @@ def make_de_insitu_step(bits: int, det_noise: float, lam_scale: float,
 
             def upper_loss2(y2_pert):
                 y3_pert = forward_photonic_custom(y2_pert, w3, (B, 4, 4, 128), d3, k3,
-                                                  bits, det_noise, slope)
+                                                  bits, det_noise, slope, noise_cfg)
                 return loss_from_y3(y3_pert)
 
             l_cand2 = jax.vmap(upper_loss2)(y2 + pop2)  # (K,B)
@@ -271,9 +272,9 @@ def make_de_insitu_step(bits: int, det_noise: float, lam_scale: float,
 
             def upper_loss1(y1_pert):
                 y2_pert = forward_photonic_custom(y1_pert, w2, (B, 8, 8, 64), d2, k2,
-                                                  bits, det_noise, slope)
+                                                  bits, det_noise, slope, noise_cfg)
                 y3_pert = forward_photonic_custom(y2_pert, w3, (B, 4, 4, 128), d3, k3,
-                                                  bits, det_noise, slope)
+                                                  bits, det_noise, slope, noise_cfg)
                 return loss_from_y3(y3_pert)
 
             l_cand1 = jax.vmap(upper_loss1)(y1 + pop1)  # (K,B)
