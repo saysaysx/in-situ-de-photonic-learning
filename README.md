@@ -9,6 +9,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/github/1512632832.svg)](https://doi.org/10.5281/zenodo.25661276)
 
+## Preprints on Zenodo (bilingual: English + Russian PDFs)
+
+- **Article v6 preprint:** Sukhanov, A. (2026). *Beyond Gaussian Photodetector Noise and Learning in MZI Phase Space: Thermal/Shot Noise, Direct Phase-Angle Parameterisation, and Their Prospects for In-Situ Photonic Training* (v6 preprint). Zenodo. [https://doi.org/10.5281/zenodo.25782162](https://doi.org/10.5281/zenodo.25782162)
+- **Article v5 preprint:** Sukhanov, A. (2026). *Breaking the Linearisation Barrier in In-Situ Photonic Learning: Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates* (v5 preprint). Zenodo. [https://doi.org/10.5281/zenodo.25782065](https://doi.org/10.5281/zenodo.25782065)
+- Earlier GitHub release preprint record: [10.5281/zenodo.25661277](https://doi.org/10.5281/zenodo.25661277).
+
 ---
 
 ## Research initiative and scope
@@ -317,7 +323,7 @@ If you use this software, data or results, please cite:
   title        = {Breaking the Linearisation Barrier in In-Situ Photonic Learning:
                   Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates},
   year         = {2026},
-  version      = {1.2.3},
+  version      = {1.2.4},
   publisher    = {GitHub},
   howpublished = {\url{https://github.com/saysaysx/in-situ-de-photonic-learning}},
   doi          = {10.5281/zenodo.25661276},

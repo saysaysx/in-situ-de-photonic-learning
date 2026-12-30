@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.2.4 — 2026-12-30
+
+### Added
+- Two Zenodo preprints (Publication → Preprint, bilingual EN+RU PDFs):
+  - v5: DOI 10.5281/zenodo.25782065 (https://doi.org/10.5281/zenodo.25782065)
+  - v6: DOI 10.5281/zenodo.25782162 (https://doi.org/10.5281/zenodo.25782162)
+- Explicit author block (Alexander Sukhanov, Independent Researcher), date,
+  GitHub repository link, software concept DOI, licence line and "How to cite"
+  added to all four article editions (v5/v6, RU/EN); all four PDFs regenerated
+  via Obsidian with `1.css`.
+- `.zenodo.json` and `README.md` updated with preprint DOI links.
+
+### Changed
+- `CITATION.cff` version 1.2.4; `RELEASE_NOTES_v1.2.4.md`.
+
+### Unchanged
+- Code, experiments and numerical results are unchanged from v1.2.3.
+
 ## v1.2.3 — 2026-12-30
 
 ### Added
