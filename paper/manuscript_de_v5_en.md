@@ -1,8 +1,11 @@
 # Breaking the Linearisation Barrier in In-Situ Photonic Learning: Forward-Only Evolutionary $\Delta Y$ Search and Orthogonal MZI Weight Updates
 
-**Alexander Sukhanov**  
-*Independent Researcher*  
-26 December 2026
+**Author:** Alexander Sukhanov · *Independent Researcher* · 26 December 2026  
+**Repository:** https://github.com/saysaysx/in-situ-de-photonic-learning  
+**Software / concept DOI:** https://doi.org/10.5281/zenodo.25661276  
+**License:** article, tables and figures — CC BY 4.0; code — MIT · © 2026 Alexander Sukhanov
+
+**How to cite:** Sukhanov, A. (2026). *Breaking the Linearisation Barrier in In-Situ Photonic Learning: Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates* (v5). Preprint / technical report, GitHub / Zenodo. https://github.com/saysaysx/in-situ-de-photonic-learning
 
 ---
 

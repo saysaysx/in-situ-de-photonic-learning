@@ -1,8 +1,11 @@
 # Шумы фоточипа за пределами гауссовой модели и обучение в пространстве фаз MZI: тепловые и дробовые шумы, прямая фазо-угловая параметризация и её перспективы для in-situ фотонного обучения
 
-**Alexander Sukhanov**  
-*Independent Researcher*  
-30 декабря 2026 г.
+**Автор:** Alexander Sukhanov · *Independent Researcher* · 30 декабря 2026 г.  
+**Репозиторий:** https://github.com/saysaysx/in-situ-de-photonic-learning  
+**Software / concept DOI:** https://doi.org/10.5281/zenodo.25661276  
+**Лицензия:** статья, таблицы и рисунки — CC BY 4.0; код — MIT · © 2026 Alexander Sukhanov
+
+**Как цитировать:** Sukhanov, A. (2026). *Шумы фоточипа за пределами гауссовой модели и обучение в пространстве фаз MZI: тепловые и дробовые шумы, прямая фазо-угловая параметризация и её перспективы для in-situ фотонного обучения* (v6). Препринт / технический отчёт, GitHub / Zenodo. https://github.com/saysaysx/in-situ-de-photonic-learning
 
 > **Статья v6** — развитие рукописи `paper/manuscript_de_v5.md` (*Breaking the Linearisation Barrier in In-Situ Photonic Learning: Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates*, v1.0.0, 26.12.2026). Предыдущие результаты и полные GPU-бенчмарки сохраняются без изменений; настоящая работа добавляет (i) физически более точную модель шумов фотодетектора — тепловой (Джонсона–Найквиста/ТИА) и дробовой шум, зависящий от оптической мощности, (ii) модель обучения непосредственно по углам фаз MZI-мешей и (iii) новые GPU-эксперименты и анализ того, что даёт фазо-угловая параметризация.
 

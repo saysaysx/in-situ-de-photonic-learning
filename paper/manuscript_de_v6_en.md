@@ -1,8 +1,11 @@
 # Beyond Gaussian Photodetector Noise and Learning in MZI Phase Space: Thermal/Shot Noise, Direct Phase-Angle Parameterisation, and Their Prospects for In-Situ Photonic Training
 
-**Alexander Sukhanov**  
-*Independent Researcher*  
-30 December 2026
+**Author:** Alexander Sukhanov · *Independent Researcher* · 30 December 2026  
+**Repository:** https://github.com/saysaysx/in-situ-de-photonic-learning  
+**Software / concept DOI:** https://doi.org/10.5281/zenodo.25661276  
+**License:** article, tables and figures — CC BY 4.0; code — MIT · © 2026 Alexander Sukhanov
+
+**How to cite:** Sukhanov, A. (2026). *Beyond Gaussian Photodetector Noise and Learning in MZI Phase Space: Thermal/Shot Noise, Direct Phase-Angle Parameterisation, and Their Prospects for In-Situ Photonic Training* (v6). Preprint / technical report, GitHub / Zenodo. https://github.com/saysaysx/in-situ-de-photonic-learning
 
 > **Article v6** — a development of `paper/manuscript_de_v5.md` (*Breaking the Linearisation Barrier in In-Situ Photonic Learning: Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates*, v1.0.0, 26.12.2026). Previous results and full GPU benchmarks are preserved unchanged; this work adds (i) a physically more accurate photodetector noise model — thermal (Johnson–Nyquist/TIA) plus optical-power-dependent shot noise, (ii) a model for training directly in the phase angles of MZI meshes, and (iii) new GPU experiments and an analysis of what phase-angle parameterisation yields.
 
