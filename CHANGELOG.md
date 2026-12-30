@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.2.3 — 2026-12-30
+
+### Added
+- Direct clickable links to all four article PDFs and Markdown sources in
+  `.zenodo.json` description and GitHub release body (v6 EN/RU, v5 EN/RU).
+- Russian summary of the method and key results in Zenodo description.
+- `related_identifiers` entries linking the software record to each article PDF
+  (`isDocumentedBy`).
+- `RELEASE_NOTES_v1.2.3.md`.
+
+### Unchanged
+- Code, data and article files are identical to v1.2.1/v1.2.2.
+
 ## v1.2.2 — 2026-12-30
 
 ### Added

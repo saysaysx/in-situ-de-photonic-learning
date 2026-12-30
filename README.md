@@ -317,7 +317,7 @@ If you use this software, data or results, please cite:
   title        = {Breaking the Linearisation Barrier in In-Situ Photonic Learning:
                   Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates},
   year         = {2026},
-  version      = {1.2.2},
+  version      = {1.2.3},
   publisher    = {GitHub},
   howpublished = {\url{https://github.com/saysaysx/in-situ-de-photonic-learning}},
   doi          = {10.5281/zenodo.25661276},
