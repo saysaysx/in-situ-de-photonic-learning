@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.2.2 — 2026-12-30
+
+### Added
+- Rich Zenodo/release metadata: `.zenodo.json` with full scientific abstract,
+  version history results, keywords, creators, related identifiers and links;
+  `RELEASE_NOTES_v1.2.2.md` with the complete bilingual research summary.
+- GitHub release description rewritten as a scientific abstract and results
+  summary across v5 and v6 (instead of a change-log announcement).
+
+### Unchanged
+- Code, data and article files are identical to v1.2.1.
+
 ## v1.2.1 — 2026-12-30
 
 ### Added
