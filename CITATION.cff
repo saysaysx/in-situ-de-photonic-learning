@@ -6,7 +6,7 @@ authors:
   - family-names: "Sukhanov"
     given-names: "Alexander"
     affiliation: "Independent Researcher"
-version: "1.2.0"
+version: "1.2.1"
 date-released: "2026-12-30"
 license: MIT
 doi: "10.5281/zenodo.25661276"

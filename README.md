@@ -72,6 +72,21 @@ New artefacts: `results/noise_mzi_benchmark/` (GPU CSVs + tables),
 `tests/test_noise_mzi.py` (6 PASS). GPU wall time: 737 s (MNIST) and 671 s
 (CIFAR-10) for the full noise CNN run; 1323 s for the extended MZI run.
 
+## v1.2.1 update: bilingual v5/v6 editions and Obsidian PDFs (1.css)
+
+This documentation release adds English editions of articles v5 and v6,
+regenerates all four article PDFs with the Obsidian `1.css` typographic snippet
+(justified paragraphs, 1.5em first-line indent, compact tables), and publishes
+them on GitHub.
+
+- Russian v5: [`paper/manuscript_de_v5.md`](paper/manuscript_de_v5.md) · [`paper/manuscript_de_v5.pdf`](paper/manuscript_de_v5.pdf)
+- English v5: [`paper/manuscript_de_v5_en.md`](paper/manuscript_de_v5_en.md) · [`paper/manuscript_de_v5_en.pdf`](paper/manuscript_de_v5_en.pdf)
+- Russian v6: [`paper/manuscript_de_v6.md`](paper/manuscript_de_v6.md) · [`paper/manuscript_de_v6.pdf`](paper/manuscript_de_v6.pdf)
+- English v6: [`paper/manuscript_de_v6_en.md`](paper/manuscript_de_v6_en.md) · [`paper/manuscript_de_v6_en.pdf`](paper/manuscript_de_v6_en.pdf)
+- Obsidian snippet used for the PDF layout: [`paper/obsidian_snippet_1.css`](paper/obsidian_snippet_1.css)
+
+---
+
 ---
 
 ## Key results (CIFAR-10 and MNIST, 3 seeds, 15 epochs, GPU)
@@ -174,8 +189,13 @@ Full tables, learning curves, fine-tuning comparison and residual experiment are
 │   ├── gpu_noise_mzi/          # extended GPU MZI CSVs
 │   └── figures/                # DE-ΔY, noise, and MZI figures (300 DPI)
 ├── paper/
-│   ├── manuscript_de_v6.md     # v1.2.0 article: thermal+shot noise & MZI phase training
-│   ├── manuscript_de_v6.pdf    # Obsidian PDF export of v6
+│   ├── manuscript_de_v6.md     # v1.2.0 article (RU): thermal+shot noise & MZI phase training
+│   ├── manuscript_de_v6.pdf    # Obsidian PDF export of v6 (RU, 1.css)
+│   ├── manuscript_de_v6_en.md  # English edition of v6
+│   ├── manuscript_de_v6_en.pdf # Obsidian PDF export of v6 (EN, 1.css)
+│   ├── manuscript_de_v5_en.md  # English edition of v5
+│   ├── manuscript_de_v5_en.pdf # Obsidian PDF export of v5 (EN, 1.css)
+│   ├── obsidian_snippet_1.css  # Obsidian print/layout snippet (1.css)
 │   ├── manuscript_de_v5.md     # previous article (Russian text, English title/captions)
 │   ├── manuscript_de_v5.pdf    # PDF export of the article (Obsidian/MathJax export)
 │   ├── literature_review_photonic_insitu.md
@@ -282,7 +302,7 @@ PYTHONPATH=. python3 plot_noise_mzi_figures.py
 This work was performed in a hybrid **human + AI** mode:
 
 - **Human author (scientific responsibility):** formulated the research problem and core idea (replacing linear LM-ΔY target propagation with forward-only evolutionary DE-ΔY), specified the strict GPU-only/backprop-free protocol, chose the comparison methods, residual and fine-tuning checks, interpreted the results, and is responsible for the final manuscript.
-- **AI assistance:** an earlier part of the baseline LM-ΔY code was written with the **Gemini** language model based on the author's ideas. The modular JAX implementation of DE-ΔY and residual variants (`src/de_solvers.py`, `src/residual_solvers.py`), tests, benchmark and aggregation/plotting scripts, GPU experiment orchestration, preliminary hyperparameter sweeps, and manuscript drafts/edits were produced with **OpenCode (DeepSeek V4.1 Flash)**. The v1.2.0 additions (realistic thermal+shot noise model, MZI phase-domain module, CPU pilots and full/extended GPU reruns, tests, new figures, `paper/manuscript_de_v6.md` and its PDF export) were also produced with OpenCode (DeepSeek V4.1 Flash) under the author's research direction.
+- **AI assistance:** an earlier part of the baseline LM-ΔY code was written with the **Gemini** language model based on the author's ideas. The modular JAX implementation of DE-ΔY and residual variants (`src/de_solvers.py`, `src/residual_solvers.py`), tests, benchmark and aggregation/plotting scripts, GPU experiment orchestration, preliminary hyperparameter sweeps, and manuscript drafts/edits were produced with **OpenCode (DeepSeek V4.1 Flash)**. The v1.2.0 additions (realistic thermal+shot noise model, MZI phase-domain module, CPU pilots and full/extended GPU reruns, tests, new figures, `paper/manuscript_de_v6.md` and its PDF export) were also produced with OpenCode (DeepSeek V4.1 Flash) under the author's research direction; the v1.2.1 release adds the English editions of v5/v6 and Obsidian PDFs using the `1.css` snippet.
 - **Data integrity:** every number in the tables and text was produced programmatically from CSV files of full GPU runs. The AI did not fabricate or substitute numerical results. The human author verified code, tests, logs and interpretation. Responsibility for the final scientific content rests with the human author.
 
 ---
@@ -297,7 +317,7 @@ If you use this software, data or results, please cite:
   title        = {Breaking the Linearisation Barrier in In-Situ Photonic Learning:
                   Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates},
   year         = {2026},
-  version      = {1.2.0},
+  version      = {1.2.1},
   publisher    = {GitHub},
   howpublished = {\url{https://github.com/saysaysx/in-situ-de-photonic-learning}},
   doi          = {10.5281/zenodo.25661276},
@@ -305,7 +325,7 @@ If you use this software, data or results, please cite:
 }
 ```
 
-Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff). The v1.0.0 article is available in [`paper/manuscript_de_v5.md`](paper/manuscript_de_v5.md) and [`paper/manuscript_de_v5.pdf`](paper/manuscript_de_v5.pdf); the v1.2.0 article is [`paper/manuscript_de_v6.md`](paper/manuscript_de_v6.md) with PDF [`paper/manuscript_de_v6.pdf`](paper/manuscript_de_v6.pdf).
+Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff). The v1.0.0 article is available in [`paper/manuscript_de_v5.md`](paper/manuscript_de_v5.md) and [`paper/manuscript_de_v5.pdf`](paper/manuscript_de_v5.pdf); the v6 article is available in Russian ([`paper/manuscript_de_v6.md`](paper/manuscript_de_v6.md), [`paper/manuscript_de_v6.pdf`](paper/manuscript_de_v6.pdf)) and English ([`paper/manuscript_de_v6_en.md`](paper/manuscript_de_v6_en.md), [`paper/manuscript_de_v6_en.pdf`](paper/manuscript_de_v6_en.pdf)); v5 is available in Russian ([`paper/manuscript_de_v5.md`](paper/manuscript_de_v5.md), [`paper/manuscript_de_v5.pdf`](paper/manuscript_de_v5.pdf)) and English ([`paper/manuscript_de_v5_en.md`](paper/manuscript_de_v5_en.md), [`paper/manuscript_de_v5_en.pdf`](paper/manuscript_de_v5_en.pdf)).
 
 ---
 

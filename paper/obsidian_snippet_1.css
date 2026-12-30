@@ -1,0 +1,72 @@
+/* 1. Режим чтения (Reading View): выравнивание по ширине и красная строка */
+.markdown-preview-view p {
+    text-align: justify;
+    text-indent: 1.5em;
+    margin-bottom: 0.6em;
+}
+
+/* 2. Режим редактирования / Live Preview */
+.markdown-source-view.mod-cm6 .cm-line {
+    text-align: justify;
+    text-indent: 1.5em;
+}
+
+/* 3. Списки: выравнивание по ширине, но без отступа первой строки */
+.markdown-preview-view li,
+.markdown-source-view.mod-cm6 .HyperMD-list-line {
+    text-align: justify;
+    text-indent: 0 !important;
+}
+
+/* 4. Исключения: заголовки, цитаты и блоки кода выравниваются строго влево */
+.markdown-source-view.mod-cm6 .HyperMD-header,
+.markdown-source-view.mod-cm6 .HyperMD-quote,
+.markdown-source-view.mod-cm6 .HyperMD-codeblock {
+    text-indent: 0 !important;
+    text-align: left !important;
+}
+
+/* 5. Сверхкомпактные таблицы без горизонтального скролла */
+body {
+    --table-text-size: 0.70em;
+    --table-line-height: 1.2;
+}
+
+.markdown-preview-view table,
+.markdown-source-view.mod-cm6 table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;     /* Жёстко вписываем таблицу в ширину страницы */
+    border-collapse: collapse;
+}
+
+.markdown-preview-view th,
+.markdown-preview-view td,
+.markdown-source-view.mod-cm6 th,
+.markdown-source-view.mod-cm6 td {
+    font-size: 0.70em !important;
+    line-height: 1.2 !important;
+    padding: 3px 3px !important;
+    min-width: 0 !important;
+    text-indent: 0 !important;
+    overflow-wrap: break-word;          /* Переносим длинные слова, если ячейка узкая */
+    word-wrap: break-word;
+}
+
+/* Первый столбец (названия методов/работ): даём ему чуть больше ширины (26%) и разрешаем перенос */
+.markdown-preview-view th:first-child,
+.markdown-preview-view td:first-child,
+.markdown-source-view.mod-cm6 th:first-child,
+.markdown-source-view.mod-cm6 td:first-child {
+    width: 26% !important;
+    white-space: normal !important;
+}
+
+/* Остальные столбцы: разрешаем аккуратный перенос (например, перед ±), но не рвём сами цифры */
+.markdown-preview-view th:not(:first-child),
+.markdown-preview-view td:not(:first-child),
+.markdown-source-view.mod-cm6 th:not(:first-child),
+.markdown-source-view.mod-cm6 td:not(:first-child) {
+    white-space: normal !important;
+    font-variant-numeric: tabular-nums;
+}

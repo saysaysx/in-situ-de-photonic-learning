@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.2.1 — 2026-12-30
+
+### Added
+- **English editions** of articles v5 and v6: `paper/manuscript_de_v5_en.md`,
+  `paper/manuscript_de_v6_en.md`.
+- **Obsidian PDFs** for all four editions, generated with snippet `1.css`
+  (justified text, first-line indent, compact tables):
+  `paper/manuscript_de_v5.pdf`, `paper/manuscript_de_v5_en.pdf`,
+  `paper/manuscript_de_v6.pdf`, `paper/manuscript_de_v6_en.pdf`.
+- `paper/obsidian_snippet_1.css` documenting the PDF layout.
+- `RELEASE_NOTES_v1.2.1.md`.
+
+### Changed
+- `README.md`, `CITATION.cff`: links to bilingual md/PDF editions and version 1.2.1.
+
 ## v1.2.0 — 2026-12-30
 
 ### Added
