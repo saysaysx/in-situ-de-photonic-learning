@@ -37,51 +37,40 @@ The repository also contains a full comparison of **alternative 3-epoch fine-tun
 
 ---
 
-## v1.1.0 update: realistic thermal+shot noise and direct MZI phase training
+## v1.2.0 update: GPU rerun of the v6 noise/MZI study and article PDF
 
-This release extends the v1.0.0 study in two directions (see the new article
-[`paper/manuscript_de_v6.md`](paper/manuscript_de_v6.md) and
-[`CHANGELOG.md`](CHANGELOG.md)):
+This release extends the v1.1.0 thermal+shot noise and MZI phase-domain study with **full/extended GPU experiments** on an NVIDIA RTX 2070 (JAX 0.6.2/CUDA), updates the **v6 article** ([`paper/manuscript_de_v6.md`](paper/manuscript_de_v6.md)) and adds its Obsidian PDF export ([`paper/manuscript_de_v6.pdf`](paper/manuscript_de_v6.pdf)). The v6 manuscript includes a version history v1→v6 and supersedes the reduced-budget CPU pilot numbers while archiving them in `results/noise_mzi_benchmark_cpu_pilot/`.
 
-1. **Physically motivated photodetector noise** (`src/photonic_noise.py`,
-   `src/photonic_hw.py`): thermal Johnson–Nyquist/TIA noise floor plus
-   signal-dependent shot noise, `σ²(z) = σ_th² + σ_shot² (P_ref + p_scale |z|)`,
-   with calibrated `ideal/light/typical/harsh` regimes, optional exact Poisson
-   sampling, and backward-compatible `noise_cfg` plumbing through all solvers
-   and evaluation. A CPU pilot (`run_realistic_cnn_pilot.py`) compares legacy
-   Gaussian noise with thermal+shot noise on the 3-layer CNN, including
-   cross-noise evaluation.
+1. **Physically motivated photodetector noise** (`src/photonic_noise.py`, `src/photonic_hw.py`):
+   thermal Johnson–Nyquist/TIA floor plus signal-dependent shot noise
+   `σ²(z) = σ_th² + σ_shot² (P_ref + p_scale |z|)`, calibrated `ideal/light/typical/harsh`
+   regimes, optional exact Poisson sampling, and backward-compatible `noise_cfg`
+   plumbing through all solvers/evaluation.
+   - **Full GPU CNN protocol**: CIFAR-10 (50 000/10 000) and MNIST (60 000/10 000),
+     3 seeds `[42,123,777]`, 15 epochs Off-chip Adam + 3 epochs fine-tuning,
+     batch 512, all batches, 5 methods, `old_typical/new_typical/old_harsh/new_harsh`
+     and cross-noise evaluation.
+   - New thermal+shot vs legacy Gaussian: 20 dataset×method×regime pairs give
+     mean −0.03 pp, mean |Δ| 0.23 pp, range −0.81…+0.52 pp; method ordering is preserved.
+     Cross-noise mismatch: mean 0.17 pp, max 0.51 pp (MNIST 0.10, CIFAR-10 0.23).
+     Old-Gaussian controls reproduce v5 within ≤0.6 pp (eval_chunks=8 vs 20).
 2. **Direct MZI phase-angle parameterisation** (`src/mzi.py`,
    `run_noise_mzi_pilot.py`): Reck/Givens mesh `θ -> U(θ)`, exact `SO(n)`
-   decomposition, SVD factorisation
-   `W = U(θ_U)[:, :C] diag(σ) V(θ_V)^T`, phase-DAC quantisation with STE,
-   static thermal phase offsets, phase-error diagnostics, and a CPU pilot on an
-   `8×8 MNIST` photonic MLP comparing dense ideal/QAT, post-hoc SVD MZI mapping
-   and direct Phase-QAT, plus phase-bit and thermal-phase-noise sensitivity
-   sweeps.
+   decomposition, SVD factorisation `W = U(θ_U)[:, :C] diag(σ) V(θ_V)^T`,
+   phase-DAC quantisation with STE, static thermal phase offsets, diagnostics.
+   - **Extended GPU 8×8 MNIST MLP protocol**: 12 000 train / full 10 000 test,
+     3 seeds, 15 epochs, batch 256, Adam lr 5e-3.
+   - `typical`/`harsh` chip accuracy: dense QAT **83.50/80.80%**, Phase-QAT
+     **76.23/73.01%**, post-hoc SVD MZI **58.49/37.65%**, dense ideal **79.79/66.89%**.
+     Phase-QAT recovers **+17.74/+35.36 pp** over post-hoc SVD, beats dense ideal
+     on `harsh` (+6.12 pp), trails dense QAT by 7.27/7.79 pp and costs ≈5× epoch time.
 
-New artefacts: `results/noise_mzi_benchmark/*`,
-`results/figures/fig_noise*.png`, `results/figures/fig_mzi*.png`, tests
-`tests/test_noise_mzi.py`. The v5 full GPU results and article remain
-unchanged; new pilot results are clearly labelled as reduced-budget CPU pilots.
-
-### v1.1.0 pilot results (CPU, reduced budget; see `paper/manuscript_de_v6.md`)
-
-- **Thermal+shot noise (CNN fine-tuning pilot, MNIST subset, 2 seeds):** calibrated
-  typical-chip detector noise `σ(z)` spans ≈0.081–0.145 (p10–p90) and up to
-  0.175–0.185 (p99) around the legacy 0.10; on the CNN pilot the new model shifts
-  accuracy by ≤0.54 pp relative to legacy Gaussian noise, with QAT reaching
-  80.20% (`typical`) and 76.47% (`harsh`) vs Off-chip Adam 71.50/63.53%; the
-  ordering of fine-tuning methods is preserved; mean cross-noise mismatch is
-  0.25 pp (max 0.53 pp).
-- **Direct MZI phase training (8×8 MNIST MLP, 2 seeds):** on `typical`/`harsh`
-  dense QAT gets 75.35/71.88%, post-hoc SVD MZI mapping drops to 60.23/38.45%,
-  while direct Phase-QAT recovers to 68.07/62.07% (and beats ideal-trained dense
-  weights on `harsh`, 53.70%). Dense QAT remains the most accurate; phase-DAC
-  resolution below 6 bits and thermal phase offsets >0.05 rad strongly degrade
-  accuracy; Reck mesh phase errors preserve unitarity exactly but rotate the
-  transform. Reck embedding overhead is 1.24× for the MLP layers but 2.36×/102×
-  for CNN `W3`/readout, motivating rectangular Clebsch–Gordan/low-rank meshes.
+New artefacts: `results/noise_mzi_benchmark/` (GPU CSVs + tables),
+`results/noise_mzi_benchmark_cpu_pilot/` (original CPU pilot),
+`results/gpu_noise_cnn_{mnist,cifar}/`, `results/gpu_noise_mzi/`,
+`results/figures/fig_noise*.png`, `results/figures/fig_mzi*.png`,
+`tests/test_noise_mzi.py` (6 PASS). GPU wall time: 737 s (MNIST) and 671 s
+(CIFAR-10) for the full noise CNN run; 1323 s for the extended MZI run.
 
 ---
 
@@ -148,8 +137,8 @@ Full tables, learning curves, fine-tuning comparison and residual experiment are
 │   ├── data.py                 # CIFAR-10 / MNIST loaders (Keras cache inside repo .cache/keras)
 │   ├── model.py                # 3-layer photonic CNN, im2col, leaky ReLU, Ridge updates
 │   ├── photonic_hw.py          # quantisation, static drift, detector noise, evaluation
-│   ├── photonic_noise.py       # realistic thermal+shot regimes and helpers (v1.1.0)
-│   ├── mzi.py                  # Reck mesh / MZI phase-angle parameterisation (v1.1.0)
+│   ├── photonic_noise.py       # realistic thermal+shot regimes and helpers (v1.2.0)
+│   ├── mzi.py                  # Reck mesh / MZI phase-angle parameterisation (v1.2.0)
 │   ├── solvers.py              # LM-ΔY (vjp/jvp/cg) + Random Sub-chains
 │   ├── de_solvers.py           # In-situ DE-ΔY (forward-only), Pseudoinverse, Procrustes/MZI
 │   ├── residual_solvers.py     # residual-shortcut forward-only experiment
@@ -168,10 +157,10 @@ Full tables, learning curves, fine-tuning comparison and residual experiment are
 │   └── build_mlp_tables.py
 ├── run_de_benchmark.py         # unified CNN benchmark + EMA + hyperparameter-tuning mode
 ├── run_mlp_benchmark.py        # standard 5-layer MLP benchmark
-├── run_noise_mzi_pilot.py      # CPU pilot: realistic noise + MZI phase-domain MLP
-├── run_realistic_cnn_pilot.py  # CPU pilot: CNN old Gaussian vs thermal+shot noise
+├── run_noise_mzi_pilot.py      # MZI phase-domain experiment (GPU extended / CPU pilot)
+├── run_realistic_cnn_pilot.py  # CNN old Gaussian vs thermal+shot (full GPU / CPU pilot)
 ├── plot_de_figures.py          # 300-DPI figures
-├── plot_noise_mzi_figures.py   # v1.1.0 noise/MZI figures
+├── plot_noise_mzi_figures.py   # v1.2.0 noise/MZI figures
 ├── CHANGELOG.md
 ├── results/
 │   ├── de_benchmark/           # unified_*.csv, unified_tables.md, hyperparam_tuning.md
@@ -179,9 +168,14 @@ Full tables, learning curves, fine-tuning comparison and residual experiment are
 │   ├── residual_benchmark/     # residual_tables.md, residual_unified_summary.csv
 │   ├── ema_benchmark/          # ema_tables.md, ema_unified_summary.csv
 │   ├── mlp_benchmark/          # mlp_tables.md, mlp_unified_summary.csv
-│   └── figures/                # fig_de1_robustness.png, fig_de2_lm_vs_de.png, fig_de3_cost.png
+│   ├── noise_mzi_benchmark/    # GPU noise/MZI CSVs + noise_mzi_tables.md
+│   ├── noise_mzi_benchmark_cpu_pilot/ # archived v1.1.0 CPU pilot
+│   ├── gpu_noise_cnn_{mnist,cifar}/   # full GPU old-vs-new noise CSVs
+│   ├── gpu_noise_mzi/          # extended GPU MZI CSVs
+│   └── figures/                # DE-ΔY, noise, and MZI figures (300 DPI)
 ├── paper/
-│   ├── manuscript_de_v6.md     # v1.1.0 article: thermal+shot noise & MZI phase training
+│   ├── manuscript_de_v6.md     # v1.2.0 article: thermal+shot noise & MZI phase training
+│   ├── manuscript_de_v6.pdf    # Obsidian PDF export of v6
 │   ├── manuscript_de_v5.md     # previous article (Russian text, English title/captions)
 │   ├── manuscript_de_v5.pdf    # PDF export of the article (Obsidian/MathJax export)
 │   ├── literature_review_photonic_insitu.md
@@ -256,19 +250,27 @@ PYTHONPATH=. python3 run_mlp_benchmark.py \
 
 The first run downloads CIFAR-10/MNIST into `.cache/keras` (ignored by git). `run_de_benchmark.py` writes `de_benchmark_summary.csv`, `de_learning_curves.csv` and `de_benchmark_raw.csv` in `--output-dir`; aggregation scripts (`scripts/build_de_tables.py`, etc.) and `plot_de_figures.py` rebuild the Markdown tables and figures from the included `results/` CSVs.
 
-# v1.1.0 pilots (CPU-friendly; see Appendix A of paper/manuscript_de_v6.md)
+# v1.2.0 GPU experiments (see Appendix A of paper/manuscript_de_v6.md)
+PYTHONPATH=. python3 run_noise_mzi_pilot.py \
+  --seeds 42,123,777 --epochs 15 --batch-size 256 --max-batches 0 \
+  --train-size 12000 --test-size 0 --lr 0.005 --regimes ideal,typical,harsh \
+  --methods w_adam_ideal,w_qat,mzi_posthoc,mzi_qat --run-mode gpu_extended \
+  --output-dir results/noise_mzi_benchmark
+
+PYTHONPATH=. python3 run_realistic_cnn_pilot.py \
+  --dataset mnist --seeds 42,123,777 --pretrain-epochs 15 --ft-epochs 3 \
+  --batch-size 512 --max-batches 0 --train-size 0 --test-size 0 \
+  --methods offchip_adam,ft_qat,ft_lm,hybrid_de,ft_de_orth \
+  --regimes old_typical,new_typical,old_harsh,new_harsh \
+  --output-dir results/noise_mzi_benchmark
+# (use --dataset cifar10 for CIFAR-10)
+
+# CPU-pilot reproduction from v1.1.0 (archived in results/noise_mzi_benchmark_cpu_pilot/)
 PYTHONPATH=. python3 run_noise_mzi_pilot.py \
   --seeds 42,123 --epochs 10 --max-batches 40 --train-size 5120 --test-size 2000 \
   --lr 0.005 --regimes ideal,typical,harsh \
   --methods w_adam_ideal,w_qat,mzi_posthoc,mzi_qat \
-  --output-dir results/noise_mzi_benchmark
-
-PYTHONPATH=. python3 run_realistic_cnn_pilot.py \
-  --seeds 42,123 --pretrain-epochs 3 --ft-epochs 3 --batch-size 256 --max-batches 10 \
-  --train-size 2560 --test-size 1500 \
-  --methods offchip_adam,ft_qat,ft_lm,hybrid_de,ft_de_orth \
-  --regimes old_typical,new_typical,old_harsh,new_harsh \
-  --output-dir results/noise_mzi_benchmark
+  --output-dir results/noise_mzi_benchmark_cpu_pilot
 
 PYTHONPATH=. python3 scripts/build_noise_mzi_tables.py
 PYTHONPATH=. python3 plot_noise_mzi_figures.py
@@ -280,7 +282,7 @@ PYTHONPATH=. python3 plot_noise_mzi_figures.py
 This work was performed in a hybrid **human + AI** mode:
 
 - **Human author (scientific responsibility):** formulated the research problem and core idea (replacing linear LM-ΔY target propagation with forward-only evolutionary DE-ΔY), specified the strict GPU-only/backprop-free protocol, chose the comparison methods, residual and fine-tuning checks, interpreted the results, and is responsible for the final manuscript.
-- **AI assistance:** an earlier part of the baseline LM-ΔY code was written with the **Gemini** language model based on the author's ideas. The modular JAX implementation of DE-ΔY and residual variants (`src/de_solvers.py`, `src/residual_solvers.py`), tests, benchmark and aggregation/plotting scripts, GPU experiment orchestration, preliminary hyperparameter sweeps, and manuscript drafts/edits were produced with **OpenCode (DeepSeek V4.1 Flash)**. The v1.1.0 additions (realistic thermal+shot noise model, MZI phase-domain module, CPU pilots, tests, new figures and `paper/manuscript_de_v6.md`) were also produced with OpenCode (DeepSeek V4.1 Flash) under the author's research direction.
+- **AI assistance:** an earlier part of the baseline LM-ΔY code was written with the **Gemini** language model based on the author's ideas. The modular JAX implementation of DE-ΔY and residual variants (`src/de_solvers.py`, `src/residual_solvers.py`), tests, benchmark and aggregation/plotting scripts, GPU experiment orchestration, preliminary hyperparameter sweeps, and manuscript drafts/edits were produced with **OpenCode (DeepSeek V4.1 Flash)**. The v1.2.0 additions (realistic thermal+shot noise model, MZI phase-domain module, CPU pilots and full/extended GPU reruns, tests, new figures, `paper/manuscript_de_v6.md` and its PDF export) were also produced with OpenCode (DeepSeek V4.1 Flash) under the author's research direction.
 - **Data integrity:** every number in the tables and text was produced programmatically from CSV files of full GPU runs. The AI did not fabricate or substitute numerical results. The human author verified code, tests, logs and interpretation. Responsibility for the final scientific content rests with the human author.
 
 ---
@@ -295,7 +297,7 @@ If you use this software, data or results, please cite:
   title        = {Breaking the Linearisation Barrier in In-Situ Photonic Learning:
                   Forward-Only Evolutionary ΔY Search and Orthogonal MZI Weight Updates},
   year         = {2026},
-  version      = {1.1.0},
+  version      = {1.2.0},
   publisher    = {GitHub},
   howpublished = {\url{https://github.com/saysaysx/in-situ-de-photonic-learning}},
   doi          = {10.5281/zenodo.25661276},
@@ -303,7 +305,7 @@ If you use this software, data or results, please cite:
 }
 ```
 
-Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff). The v1.0.0 article is available in [`paper/manuscript_de_v5.md`](paper/manuscript_de_v5.md) and [`paper/manuscript_de_v5.pdf`](paper/manuscript_de_v5.pdf); the v1.1.0 article is [`paper/manuscript_de_v6.md`](paper/manuscript_de_v6.md).
+Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff). The v1.0.0 article is available in [`paper/manuscript_de_v5.md`](paper/manuscript_de_v5.md) and [`paper/manuscript_de_v5.pdf`](paper/manuscript_de_v5.pdf); the v1.2.0 article is [`paper/manuscript_de_v6.md`](paper/manuscript_de_v6.md) with PDF [`paper/manuscript_de_v6.pdf`](paper/manuscript_de_v6.pdf).
 
 ---
 
@@ -316,10 +318,10 @@ Machine-readable metadata is provided in [`CITATION.cff`](CITATION.cff). The v1.
 
 ## Notes and limitations
 
-- All experiments use a **simulated photonic chip** (quantisation, static multiplicative drift, Gaussian detector noise); no physical photonic hardware was used.
+- All experiments use a **simulated photonic chip** (quantisation, static multiplicative drift, and either legacy Gaussian or realistic thermal+shot detector noise); no physical photonic hardware was used.
 - The model is a compact 3-layer CNN (~113.7k parameters) evaluated on CIFAR-10 and MNIST with three seeds; statistical power for sub-0.5–1 pp differences is limited.
 - DE-ΔY requires ≈8.3–8.5× more candidate forward passes through upper chip layers than LM-ΔY (though it is faster on GPU per epoch); on real hardware the energy budget of candidate passes is the main open question.
 - QAT/Noise-aware Adam remains more accurate on degraded chips when a digital twin/STE is available; DE-ΔY is a strictly forward-only in-situ alternative.
-- The v1.1.0 noise/MZI experiments are **reduced-budget CPU pilots** (MNIST subsets, 2 seeds, 10 epochs for the MZI MLP; 3-epoch CNN fine-tuning), not full GPU reruns of the v5 benchmark. They are intended for controlled comparison of the noise model and phase parameterization; absolute accuracies are not directly comparable with the v5 GPU tables.
-- The MZI phase pilot keeps biases and the output layer digital; the direct Reck mesh has `D(D-1)/2 + C(C-1)/2 + C` phases, which is over-parameterized for tall narrow CNN layers (use a rectangular Clebsch–Gordan mesh, low-rank or channel MZI blocks for scaling). Thermal crosstalk, insertion loss/MZI imbalance and time-dependent phase drift are not modeled in the pilot (independent static Gaussian thermal phase offsets and phase-DAC quantisation are).
+- The v1.2.0 noise CNN experiment is a **full GPU protocol** (full CIFAR-10/MNIST, 3 seeds, 15+3 epochs). The MZI phase experiment is an **extended GPU protocol** on 8×8 MNIST MLP (12 000 train / 10 000 test, 3 seeds, 15 epochs), not a full 60 000-train rerun because Reck-mesh construction is O(n²); original reduced-budget CPU pilots are archived in `results/noise_mzi_benchmark_cpu_pilot/`.
+- The MZI phase experiment keeps biases and the output layer digital; the direct Reck mesh has `D(D-1)/2 + C(C-1)/2 + C` phases, which is over-parameterized for tall narrow CNN layers (use a rectangular Clebsch–Gordan mesh, low-rank or channel MZI blocks for scaling). Thermal crosstalk, insertion loss/MZI imbalance and time-dependent phase drift are not modeled (independent static Gaussian thermal phase offsets and phase-DAC quantisation are).
 - See Section 8.2 of `paper/manuscript_de_v5.md` and Section 5.3 of `paper/manuscript_de_v6.md` for the full list of limitations and open questions.

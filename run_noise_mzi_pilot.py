@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Pilot study: realistic thermal+shot detector noise and direct MZI phase
-training on a compact photonic MLP (MNIST 8x8 -> 64 -> 32 -> 16 -> 10).
+"""Realistic thermal+shot detector noise and direct MZI phase training on a
+compact photonic MLP (MNIST 8x8 -> 64 -> 32 -> 16 -> 10).
 
 Compared methods (same architecture, same output digital readout):
   w_adam_ideal   dense hidden weights, ideal digital forward/backward
@@ -11,8 +11,8 @@ Compared methods (same architecture, same output digital readout):
   mzi_qat        direct training of MZI phase angles (QAT/STE) under phase
                  quantisation + thermal phase offsets + thermal/shot detector noise
 
-The script is CPU-friendly (JAX) and intended as a controlled proof of concept,
-complementing the full GPU CNN results in results/de_benchmark/.
+Supports the reduced-budget CPU pilot protocol and a larger GPU protocol
+(--seeds 42,123,777 --epochs 15 --train-size 0 --test-size 0 --max-batches 0).
 """
 from __future__ import annotations
 
@@ -26,6 +26,20 @@ from pathlib import Path
 
 import numpy as np
 import jax
+
+# Compatibility with JAX 0.6.x on the external GPU worker: allow the
+# ``@jax.jit(static_argnames=...)`` decorator form used by the stable ``src/``.
+if not getattr(jax.jit, "_de_compat", False):
+    _jax_jit_orig = jax.jit
+
+    def _de_compat_jit(fun=None, *jit_args, **jit_kwargs):
+        if fun is None:
+            return functools.partial(_jax_jit_orig, *jit_args, **jit_kwargs)
+        return _jax_jit_orig(fun, *jit_args, **jit_kwargs)
+
+    _de_compat_jit._de_compat = True
+    jax.jit = _de_compat_jit
+
 import jax.numpy as jnp
 from jax import lax
 
@@ -400,12 +414,15 @@ def main():
     ap.add_argument("--epochs", type=int, default=4)
     ap.add_argument("--batch-size", type=int, default=128)
     ap.add_argument("--max-batches", type=int, default=40, help="batches per epoch (<=0 all)")
-    ap.add_argument("--train-size", type=int, default=6000)
-    ap.add_argument("--test-size", type=int, default=2000)
+    ap.add_argument("--train-size", type=int, default=6000,
+                    help="<=0 uses the full 60000 MNIST training set")
+    ap.add_argument("--test-size", type=int, default=2000,
+                    help="<=0 uses the full 10000 MNIST test set")
     ap.add_argument("--regimes", type=str, default="ideal,typical,harsh")
     ap.add_argument("--methods", type=str,
                     default="w_adam_ideal,w_qat,mzi_posthoc,mzi_qat")
     ap.add_argument("--lr", type=float, default=2e-3)
+    ap.add_argument("--run-mode", type=str, default="gpu_full")
     ap.add_argument("--output-dir", type=str, default="results/noise_mzi_benchmark")
     args = ap.parse_args()
 
@@ -418,10 +435,10 @@ def main():
 
     (x_tr_full, y_tr_oh_full, y_tr_full, x_te_full, y_te_oh_full, y_te_full,
      x_tr_flat, x_te_flat) = load_mnist_8x8()
-    x_tr = x_tr_flat[:args.train_size]
-    y_tr_oh = y_tr_oh_full[:args.train_size]
-    x_te = x_te_flat[:args.test_size]
-    y_te = y_te_full[:args.test_size]
+    x_tr = x_tr_flat if args.train_size <= 0 else x_tr_flat[:args.train_size]
+    y_tr_oh = y_tr_oh_full if args.train_size <= 0 else y_tr_oh_full[:args.train_size]
+    x_te = x_te_flat if args.test_size <= 0 else x_te_flat[:args.test_size]
+    y_te = y_te_full if args.test_size <= 0 else y_te_full[:args.test_size]
     print(f"8x8 MNIST: train={x_tr.shape} test={x_te.shape}", flush=True)
 
     raw_rows, curve_rows = [], []
@@ -507,7 +524,7 @@ def main():
         fl_m, _ = stat("final_train_loss")
         r0 = rows[0]
         summary.append({
-            "run_mode": "cpu_pilot", "dataset": "mnist_8x8", "method": method,
+            "run_mode": args.run_mode, "dataset": "mnist_8x8", "method": method,
             "regime": reg, "bits": r0["bits"], "drift_pct": r0["drift_pct"],
             "thermal_std": r0["thermal_std"], "shot_coeff": r0["shot_coeff"],
             "phase_bits": r0["phase_bits"], "phase_noise_std": r0["phase_noise_std"],

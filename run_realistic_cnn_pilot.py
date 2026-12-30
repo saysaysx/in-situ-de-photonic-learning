@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""CPU pilot: realistic thermal+shot noise vs legacy Gaussian noise on the
-3-layer photonic CNN for 3-epoch fine-tuning methods.
+"""Realistic thermal+shot noise vs legacy Gaussian noise on the 3-layer
+photonic CNN for fine-tuning methods.
 
-Protocol (reduced budget relative to the full GPU benchmark, reported clearly):
-  * MNIST, train subset, test subset, 2 seeds, 3 fine-tuning epochs from one
-    shared Off-chip Adam checkpoint trained on the same subset;
+The script supports both the reduced-budget pilot protocol from the v1.1.0
+release and a full GPU protocol (full train/test sets, 3 seeds, 15 pretraining
+epochs, 3 fine-tuning epochs, all batches):
+  * `--dataset mnist|cifar10`; `--train-size 0 --test-size 0` uses the full
+    training/test split (50000/10000 for CIFAR-10, 60000/10000 for MNIST);
   * regimes: old_typical/new_typical (6-bit, 12% drift) and old_harsh/new_harsh
     (5-bit, 18% drift), where old uses homoscedastic Gaussian det_noise and new
     uses thermal + signal-dependent shot detector noise;
@@ -64,13 +66,16 @@ def alt_regime(regime):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--dataset", type=str, default="mnist", choices=["mnist", "cifar10"])
     ap.add_argument("--seeds", type=str, default="42,123")
     ap.add_argument("--pretrain-epochs", type=int, default=3)
     ap.add_argument("--ft-epochs", type=int, default=3)
     ap.add_argument("--batch-size", type=int, default=256)
     ap.add_argument("--max-batches", type=int, default=12)
-    ap.add_argument("--train-size", type=int, default=3072)
-    ap.add_argument("--test-size", type=int, default=2000)
+    ap.add_argument("--train-size", type=int, default=3072,
+                    help="<=0 uses the full training split")
+    ap.add_argument("--test-size", type=int, default=2000,
+                    help="<=0 uses the full test split")
     ap.add_argument("--methods", type=str, default="offchip_adam,ft_qat,ft_lm,hybrid_de,ft_de_orth")
     ap.add_argument("--regimes", type=str, default="old_typical,new_typical,old_harsh,new_harsh")
     ap.add_argument("--output-dir", type=str, default="results/noise_mzi_benchmark")
@@ -78,10 +83,14 @@ def main():
 
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (x_train, y_train_oh, y_train_lbl), (x_test, y_test_oh, y_test_lbl) = load_dataset("mnist")
-    x_train, y_train_oh = x_train[:args.train_size], y_train_oh[:args.train_size]
-    x_test, y_test_lbl = x_test[:args.test_size], y_test_lbl[:args.test_size]
-    print(f"MNIST subset: train={len(x_train)} test={len(x_test)}", flush=True)
+    (x_train, y_train_oh, y_train_lbl), (x_test, y_test_oh, y_test_lbl) = load_dataset(args.dataset)
+    n_train_total, n_test_total = len(x_train), len(x_test)
+    if args.train_size > 0:
+        x_train, y_train_oh = x_train[:args.train_size], y_train_oh[:args.train_size]
+    if args.test_size > 0:
+        x_test, y_test_lbl = x_test[:args.test_size], y_test_lbl[:args.test_size]
+    dataset_tag = args.dataset if (len(x_train) == n_train_total and len(x_test) == n_test_total) else f"{args.dataset}_subset"
+    print(f"{dataset_tag}: train={len(x_train)} test={len(x_test)}", flush=True)
 
     seeds = [int(s) for s in args.seeds.split(",")]
     methods = [m.strip() for m in args.methods.split(",")]
@@ -190,7 +199,7 @@ def main():
         m1, s1 = stat("test_acc_chip"); m2, s2 = stat("test_acc_cross_noise")
         m3, s3 = stat("test_acc_ideal")
         summary.append({
-            "dataset": "mnist_subset", "method": method, "regime": reg,
+            "dataset": dataset_tag, "method": method, "regime": reg,
             "noise_model": g[0]["noise_model"], "base_regime": g[0]["base_regime"],
             "n_seeds": len(g), "test_acc_chip_mean": m1, "test_acc_chip_std": s1,
             "test_acc_cross_noise_mean": m2, "test_acc_cross_noise_std": s2,
@@ -238,7 +247,7 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(stats_rows[0].keys()))
         w.writeheader(); w.writerows(stats_rows)
 
-    print("\n=== Realistic CNN pilot summary ===")
+    print("\n=== Realistic CNN summary ===")
     for r in summary:
         print(f"{r['method']:<14} {r['regime']:<12} chip={r['test_acc_chip_mean']:.2f}±"
               f"{r['test_acc_chip_std']:.2f} cross={r['test_acc_cross_noise_mean']:.2f} "

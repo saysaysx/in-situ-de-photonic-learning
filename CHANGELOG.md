@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.2.0 — 2026-12-30
+
+### Added
+- **Full GPU CNN noise-model experiment** (CIFAR-10 and MNIST, full train/test,
+  3 seeds, 15+3 epochs, batch 512, 5 methods, old Gaussian vs new thermal+shot,
+  cross-noise evaluation): `results/gpu_noise_cnn_{mnist,cifar}/`,
+  consolidated in `results/noise_mzi_benchmark/realistic_cnn_gpu_*.csv`.
+- **Extended GPU MZI phase-domain experiment** (8×8 MNIST MLP, 12 000 train /
+  10 000 test, 3 seeds, 15 epochs): `results/gpu_noise_mzi/`,
+  consolidated in `results/noise_mzi_benchmark/mzi_pilot_*.csv`.
+- **v6 article PDF export** via Obsidian: `paper/manuscript_de_v6.pdf`.
+- **Version history v1→v6** and GPU-updated abstract/results/discussion/
+  limitations/conclusion/appendices in `paper/manuscript_de_v6.md`.
+- Archived original reduced-budget CPU pilot in
+  `results/noise_mzi_benchmark_cpu_pilot/`.
+- `RELEASE_NOTES_v1.2.0.md`.
+
+### Changed
+- `run_realistic_cnn_pilot.py`: `--dataset mnist|cifar10`, full-dataset mode
+  (`--train-size 0 --test-size 0`), dynamic dataset labels.
+- `run_noise_mzi_pilot.py`: JAX 0.6.x compatibility, full-test/full-train
+  options (`--train-size 0 --test-size 0`), `--run-mode`.
+- `scripts/build_noise_mzi_tables.py`, `plot_noise_mzi_figures.py`: support
+  GPU dual-dataset results and archived CPU pilot paths.
+- Updated figures `fig_noise*.png`, `fig_mzi*.png`; README/CITATION for v1.2.0.
+
+### Unchanged
+- All v5 full GPU benchmark results and v5 manuscript.
+
 ## v1.1.0 — 2026-12-30
 
 ### Added

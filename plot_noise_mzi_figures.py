@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import os
 from pathlib import Path
 
 import matplotlib
@@ -13,7 +14,9 @@ import numpy as np
 from src.photonic_noise import realistic_regime_dicts, make_noise_cfg, effective_noise_std
 
 ROOT = Path(__file__).resolve().parent
-RES = ROOT / "results" / "noise_mzi_benchmark"
+RES = Path(os.environ.get("NOISE_MZI_DIR", ROOT / "results" / "noise_mzi_benchmark"))
+if not RES.is_absolute():
+    RES = ROOT / RES
 FIG = ROOT / "results" / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
 
@@ -26,7 +29,14 @@ def read_csv(path):
 def plot_noise_model():
     z = np.linspace(0, 5, 300)
     regimes = {r["regime"]: r for r in realistic_regime_dicts()}
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    stats_files = [("MNIST", RES / "noise_activation_stats_mnist.csv"),
+                   ("CIFAR-10", RES / "noise_activation_stats_cifar.csv")]
+    existing = [(lbl, p) for lbl, p in stats_files if p.exists()]
+    if not existing and (RES / "noise_activation_stats.csv").exists():
+        existing = [("MNIST subset", RES / "noise_activation_stats.csv")]
+    ncols = 1 + max(1, len(existing))
+    fig, axes = plt.subplots(1, ncols, figsize=(5.5 * ncols, 4.2), squeeze=False)
+    axes = axes[0]
     ax = axes[0]
     for name, color in (("light", "tab:green"), ("typical", "tab:orange"), ("harsh", "tab:red")):
         r = regimes[name]
@@ -36,63 +46,85 @@ def plot_noise_model():
                    label=f"legacy {name} σ={r['det_noise']:.2f}")
     ax.set_xlabel("|pre-activation z| (optical power units, p_scale=1)")
     ax.set_ylabel("RMS detector noise σ(z)")
-    ax.set_title("Thermal + shot noise vs legacy homoscedastic Gaussian")
+    ax.set_title("Thermal + shot noise vs legacy Gaussian")
     ax.grid(alpha=0.3)
     ax.legend(fontsize=7.5, loc="upper left")
 
-    ax = axes[1]
-    p = RES / "noise_activation_stats.csv"
-    if p.exists():
-        rows = read_csv(p)
-        layers = [f"L{r['layer']}" for r in rows]
-        x = np.arange(len(layers))
-        legacy = [float(r["legacy_sigma"]) for r in rows]
-        mean = [float(r["new_mean_sigma"]) for r in rows]
-        p10 = [float(r["new_p10_sigma"]) for r in rows]
-        p90 = [float(r["new_p90_sigma"]) for r in rows]
-        ax.bar(x - 0.18, legacy, width=0.34, label="legacy σ (constant)", color="gray", alpha=0.7)
-        ax.bar(x + 0.18, mean, width=0.34, label="new mean σ(z)", color="tab:blue", alpha=0.8)
-        ax.errorbar(x + 0.18, mean, yerr=[np.array(mean) - np.array(p10), np.array(p90) - np.array(mean)],
-                    fmt="none", ecolor="black", capsize=4, lw=1.2, label="new p10–p90")
-        ax.set_xticks(x); ax.set_xticklabels(layers)
-        ax.set_ylabel("Detector noise σ")
-        ax.set_title("Activation-dependent noise across CNN layers (typical)")
-        ax.legend(fontsize=8)
-        ax.grid(axis="y", alpha=0.3)
+    for j, (ds_label, p) in enumerate(existing or [(None, None)], start=1):
+        ax = axes[j]
+        if p is not None:
+            rows = read_csv(p)
+            layers = [f"L{r['layer']}" for r in rows]
+            x = np.arange(len(layers))
+            legacy = [float(r["legacy_sigma"]) for r in rows]
+            mean = [float(r["new_mean_sigma"]) for r in rows]
+            p10 = [float(r["new_p10_sigma"]) for r in rows]
+            p90 = [float(r["new_p90_sigma"]) for r in rows]
+            ax.bar(x - 0.18, legacy, width=0.34, label="legacy σ (constant)", color="gray", alpha=0.7)
+            ax.bar(x + 0.18, mean, width=0.34, label="new mean σ(z)", color="tab:blue", alpha=0.8)
+            ax.errorbar(x + 0.18, mean, yerr=[np.array(mean) - np.array(p10), np.array(p90) - np.array(mean)],
+                        fmt="none", ecolor="black", capsize=4, lw=1.2, label="new p10–p90")
+            ax.set_xticks(x); ax.set_xticklabels(layers)
+            ax.set_ylabel("Detector noise σ")
+            ax.set_title(f"Activation-dependent noise across CNN layers — {ds_label} (typical)")
+            ax.legend(fontsize=8)
+            ax.grid(axis="y", alpha=0.3)
     plt.tight_layout()
     fig.savefig(FIG / "fig_noise1_model.png", dpi=300)
     plt.close(fig)
 
 
 def plot_cnn_pilot():
-    p = RES / "realistic_cnn_pilot_summary.csv"
+    p = RES / "realistic_cnn_gpu_summary.csv"
+    if not p.exists():
+        p = RES / "realistic_cnn_pilot_summary.csv"
     if not p.exists():
         return
     rows = read_csv(p)
+    datasets = []
+    for r in rows:
+        d = r.get("dataset", "mnist_subset")
+        if d not in datasets:
+            datasets.append(d)
     methods = [m for m in ["offchip_adam", "ft_qat", "ft_lm", "hybrid_de", "ft_de_orth"]
                if any(r["method"] == m for r in rows)]
     labels = {"offchip_adam": "Off-chip Adam", "ft_qat": "QAT", "ft_lm": "LM-ΔY",
               "hybrid_de": "Hybrid DE-Pinv", "ft_de_orth": "DE-Orth/MZI"}
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-    for ax, base, title in ((axes[0], "typical", "Typical (6-bit, 12% drift)"),
-                            (axes[1], "harsh", "Harsh (5-bit, 18% drift)")):
-        x = np.arange(len(methods))
-        w = 0.36
-        old = []; new = []; old_s = []; new_s = []
-        for m in methods:
-            ro = [r for r in rows if r["method"] == m and r["regime"] == "old_" + base]
-            rn = [r for r in rows if r["method"] == m and r["regime"] == "new_" + base]
-            old.append(float(ro[0]["test_acc_chip_mean"]) if ro else np.nan)
-            old_s.append(float(ro[0]["test_acc_chip_std"]) if ro else 0.0)
-            new.append(float(rn[0]["test_acc_chip_mean"]) if rn else np.nan)
-            new_s.append(float(rn[0]["test_acc_chip_std"]) if rn else 0.0)
-        ax.bar(x - w / 2, old, w, yerr=old_s, capsize=3, label="legacy Gaussian", color="tab:gray")
-        ax.bar(x + w / 2, new, w, yerr=new_s, capsize=3, label="thermal+shot", color="tab:blue")
-        ax.set_xticks(x); ax.set_xticklabels([labels.get(m, m) for m in methods], rotation=20, ha="right", fontsize=8)
-        ax.set_ylabel("Chip test accuracy, %")
-        ax.set_title(title)
-        ax.grid(axis="y", alpha=0.3)
-        ax.legend(fontsize=8)
+    ds_labels = {"mnist": "MNIST", "cifar10": "CIFAR-10",
+                 "mnist_subset": "MNIST subset"}
+    if len(datasets) > 1:
+        fig, axes = plt.subplots(len(datasets), 2, figsize=(11, 3.8 * len(datasets)),
+                                 squeeze=False)
+    else:
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), squeeze=False)
+        datasets = [None]
+    for i, ds in enumerate(datasets):
+        for j, (base, title) in enumerate((("typical", "Typical (6-bit, 12% drift)"),
+                                           ("harsh", "Harsh (5-bit, 18% drift)"))):
+            ax = axes[i, j]
+            x = np.arange(len(methods))
+            w = 0.36
+            old = []; new = []; old_s = []; new_s = []
+            for m in methods:
+                def sel(regime):
+                    cands = [r for r in rows if r["method"] == m and r["regime"] == regime]
+                    if ds is not None:
+                        cands = [r for r in cands if r.get("dataset", "mnist_subset") == ds]
+                    return cands[0] if cands else None
+                ro = sel("old_" + base)
+                rn = sel("new_" + base)
+                old.append(float(ro["test_acc_chip_mean"]) if ro else np.nan)
+                old_s.append(float(ro["test_acc_chip_std"]) if ro else 0.0)
+                new.append(float(rn["test_acc_chip_mean"]) if rn else np.nan)
+                new_s.append(float(rn["test_acc_chip_std"]) if rn else 0.0)
+            ax.bar(x - w / 2, old, w, yerr=old_s, capsize=3, label="legacy Gaussian", color="tab:gray")
+            ax.bar(x + w / 2, new, w, yerr=new_s, capsize=3, label="thermal+shot", color="tab:blue")
+            ax.set_xticks(x); ax.set_xticklabels([labels.get(m, m) for m in methods], rotation=20, ha="right", fontsize=8)
+            ax.set_ylabel("Chip test accuracy, %")
+            ds_pref = ds_labels.get(ds, ds) + ": " if ds else ""
+            ax.set_title(ds_pref + title)
+            ax.grid(axis="y", alpha=0.3)
+            ax.legend(fontsize=8)
     plt.tight_layout()
     fig.savefig(FIG / "fig_noise2_cnn_pilot.png", dpi=300)
     plt.close(fig)
